@@ -111,7 +111,7 @@ export class OnboardingPage {
             <div style="font-size: 1.5rem;">🖥</div>
             <div style="flex: 1;">
               <h4 style="font-size: 1rem; font-weight: 700; color: var(--text-primary);">SYSTEM</h4>
-              <p style="font-size: 0.82rem; color: var(--text-secondary);">Follow Windows appearance</p>
+              <p style="font-size: 0.82rem; color: var(--text-secondary);">Follow system appearance</p>
             </div>
             ${this.selectedTheme === 'system' ? '<span class="badge badge-recommended">✓ SELECTED</span>' : ''}
           </div>

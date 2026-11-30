@@ -26,8 +26,11 @@ vi.mock('node:child_process', () => ({
 const { JavaDetector } = await import('../electron/backend/java/javaDetector');
 const { JavaTester } = await import('../electron/backend/java/javaTester');
 
+/** Java launcher executable name for the platform under test. */
+const javaBin = process.platform === 'win32' ? 'java.exe' : 'java';
+
 function makeJdkDir(root: string, name: string): string {
-  const binary = path.join(root, name, 'bin', 'java.exe');
+  const binary = path.join(root, name, 'bin', javaBin);
   fs.mkdirSync(path.dirname(binary), { recursive: true });
   fs.writeFileSync(binary, 'stub');
   return binary;
@@ -96,7 +99,7 @@ describe('JavaDetector scan performance', () => {
     for (const name of ['e1', 'e2', 'e3', 'e4', 'e5']) {
       const entry = path.join(tempRoot, 'path', name);
       fs.mkdirSync(entry, { recursive: true });
-      fs.writeFileSync(path.join(entry, 'java.exe'), 'stub');
+      fs.writeFileSync(path.join(entry, javaBin), 'stub');
       pathEntries.push(entry);
     }
     process.env.PATH = pathEntries.join(path.delimiter);

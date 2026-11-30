@@ -46,6 +46,7 @@ const api = {
   // System & Environment
   scanSystem: (): Promise<SystemScanResult> => ipcRenderer.invoke('system:scan'),
   runEnvironmentCheck: (): Promise<EnvironmentCheckResult> => ipcRenderer.invoke('system:checkEnv'),
+  getPlatform: (): Promise<string> => ipcRenderer.invoke('system:getPlatform'),
 
   // Java
   scanJava: (): Promise<JavaRuntime[]> => ipcRenderer.invoke('java:scan'),

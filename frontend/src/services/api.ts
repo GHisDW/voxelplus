@@ -48,6 +48,7 @@ export const api = {
   // System & Environment
   scanSystem: (): Promise<SystemScanResult> => electronApi.scanSystem(),
   runEnvironmentCheck: (): Promise<EnvironmentCheckResult> => electronApi.runEnvironmentCheck(),
+  getPlatform: (): Promise<string> => electronApi.getPlatform(),
 
   // Java
   scanJava: (): Promise<JavaRuntime[]> => electronApi.scanJava(),

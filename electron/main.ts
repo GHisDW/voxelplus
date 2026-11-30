@@ -98,6 +98,7 @@ function registerIpcHandlers() {
   // System & Environment
   handle('system:scan', 'MINECRAFT', async () => CommandManager.scanSystem());
   handle('system:checkEnv', 'MINECRAFT', async () => CommandManager.runEnvironmentCheck());
+  handle('system:getPlatform', 'CONFIGURATION', async () => process.platform);
 
   // Java
   handle('java:scan', 'JAVA', async () => CommandManager.scanJava());

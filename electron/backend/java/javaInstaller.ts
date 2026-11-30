@@ -76,6 +76,19 @@ export class JavaInstaller {
     version: 8 | 17 | 21 | 25,
     onProgress?: (status: string, percentage: number) => void
   ): Promise<{ success: boolean; runtime?: JavaRuntime; error?: string }> {
+    // winget is Windows-only. On Linux (and other platforms) Voxel+ cannot
+    // install a JDK automatically, so direct the user to their distro's
+    // package manager and let them re-scan once a runtime is on PATH/JAVA_HOME.
+    if (process.platform !== 'win32') {
+      onProgress?.(`Java ${version} installation is not supported on this platform.`, 100);
+      return {
+        success: false,
+        error: `Java ${version} cannot be installed automatically on ${process.platform}. ` +
+          `Install a JDK manually (for example: sudo apt install openjdk-${version}-jdk on Debian/Ubuntu), ` +
+          'then re-scan Java in the Java Manager and select the detected runtime.'
+      };
+    }
+
     const packageMap: Record<number, string> = {
       8: 'EclipseAdoptium.Temurin.8.JDK',
       17: 'EclipseAdoptium.Temurin.17.JDK',

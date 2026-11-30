@@ -138,8 +138,13 @@ export class InstanceDetails {
     target.innerHTML = '';
 
     try {
+      // The Gradle wrapper command differs by platform; resolve it once and
+      // pass it into the overview tab so the launch target is shown correctly
+      // on both Windows (`gradlew.bat`) and Linux/macOS (`gradlew`).
+      const gradleWrapper = (await api.getPlatform()) === 'win32' ? 'gradlew.bat' : 'gradlew';
+
       if (this.activeTab === 'overview') {
-        target.appendChild(this.renderOverview());
+        target.appendChild(this.renderOverview(gradleWrapper));
       } else if (this.activeTab === 'mods') {
         target.appendChild(await this.renderMods());
       } else if (this.activeTab === 'packs') {
@@ -162,7 +167,7 @@ export class InstanceDetails {
     }
   }
 
-  private renderOverview(): HTMLElement {
+  private renderOverview(gradleWrapper: string): HTMLElement {
     const div = document.createElement('div');
     div.className = 'animate-fade-in';
     const itemUrl = getItemDataUrl(this.instance.appearance.item);
@@ -256,7 +261,7 @@ export class InstanceDetails {
           <div class="horizontal-card" style="padding: 16px; background: var(--bg-card); border-radius: var(--radius-md);">
             <div style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Development Engine</div>
             <div style="font-size: 1.1rem; font-weight: 700; color: var(--text-primary); margin-top: 4px;">Gradle & ${this.loaderLabel()}</div>
-            <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px;">Target: <code>gradlew.bat runClient</code></div>
+            <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px;">Target: <code>${gradleWrapper} runClient</code></div>
           </div>
         </div>
       </div>
