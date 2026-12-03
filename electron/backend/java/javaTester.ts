@@ -32,7 +32,11 @@ export class JavaTester {
 
     const homePath = path.dirname(path.dirname(normalizedExecutable));
     const normalizedHome = path.normalize(homePath);
-    const expectedJavaExecutable = path.join(normalizedHome, 'bin', 'java.exe');
+    const expectedJavaExecutable = path.join(
+      normalizedHome,
+      'bin',
+      process.platform === 'win32' ? 'java.exe' : 'java'
+    );
 
     if (!fs.existsSync(normalizedHome)) {
       return null;

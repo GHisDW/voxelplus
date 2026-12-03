@@ -166,7 +166,7 @@ export class SettingsPage {
       div.innerHTML = `
         <h4 style="font-size: 1.2rem; font-weight: 800; margin-bottom: 18px;">Java Configuration</h4>
         <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 20px;">
-          Voxel⁺ scans and tests 64-bit Java runtimes across PATH, Program Files, and the Windows Registry.
+          Voxel⁺ scans and tests 64-bit Java runtimes across PATH, common install directories, and the system package registry.
         </p>
 
         <div class="form-group">
@@ -209,7 +209,7 @@ export class SettingsPage {
           </div>
 
           <div class="horizontal-card ${this.settings.theme === 'system' ? 'selected' : ''}" data-set-theme="system" style="padding: 14px 18px; background: var(--bg-surface); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: space-between; cursor: pointer;">
-            <div style="font-weight: 700;">Follow System (Windows)</div>
+            <div style="font-weight: 700;">Follow System</div>
             ${this.settings.theme === 'system' ? '<span class="badge badge-recommended">✓ ACTIVE</span>' : ''}
           </div>
         </div>

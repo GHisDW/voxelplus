@@ -81,7 +81,13 @@ describe('java installer guards', () => {
   it('rejects unsupported Java majors', async () => {
     const result = await JavaInstaller.installJava(11 as any);
     expect(result.success).toBe(false);
-    expect(result.error).toMatch(/not a supported runtime version/i);
+    if (process.platform === 'win32') {
+      // On Windows the package map has no entry for Java 11.
+      expect(result.error).toMatch(/not a supported runtime version/i);
+    } else {
+      // On other platforms winget is unavailable, so installation is refused up front.
+      expect(result.error).toMatch(/cannot be installed automatically/i);
+    }
   });
 
   it('does not start a second concurrent installation', async () => {

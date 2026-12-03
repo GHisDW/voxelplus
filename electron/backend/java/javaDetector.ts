@@ -16,6 +16,11 @@ export class JavaDetector {
   /** Registry lookups must never dominate a scan/preflight. */
   private static readonly REGISTRY_TIMEOUT_MS = 3_000;
 
+  /** The Java launcher executable name for the current platform. */
+  private static javaExecutableName(): string {
+    return process.platform === 'win32' ? 'java.exe' : 'java';
+  }
+
   /**
    * Returns detected Java runtimes.
    *
@@ -55,21 +60,22 @@ export class JavaDetector {
     // 1. Check JAVA_HOME & JDK_HOME
     const javaHome = process.env.JAVA_HOME;
     if (javaHome) {
-      this.addCandidate(candidateBinaries, path.join(javaHome, 'bin', 'java.exe'));
+      this.addCandidate(candidateBinaries, path.join(javaHome, 'bin', this.javaExecutableName()));
     }
     const jdkHome = process.env.JDK_HOME;
     if (jdkHome) {
-      this.addCandidate(candidateBinaries, path.join(jdkHome, 'bin', 'java.exe'));
+      this.addCandidate(candidateBinaries, path.join(jdkHome, 'bin', this.javaExecutableName()));
     }
 
     // 2. Check PATH
     const envPath = process.env.PATH || '';
     const pathEntries = envPath.split(path.delimiter);
+    const javaName = this.javaExecutableName();
     for (const entry of pathEntries) {
       if (entry) {
-        this.addCandidate(candidateBinaries, path.join(entry, 'java.exe'));
+        this.addCandidate(candidateBinaries, path.join(entry, javaName));
         if (entry.toLowerCase().endsWith('\\bin')) {
-          this.addCandidate(candidateBinaries, path.join(entry, 'java.exe'));
+          this.addCandidate(candidateBinaries, path.join(entry, javaName));
         }
       }
     }
@@ -107,12 +113,12 @@ export class JavaDetector {
           for (const dirent of subdirs) {
             if (dirent.isDirectory()) {
               const fullDir = path.join(root, dirent.name);
-              this.addCandidate(candidateBinaries, path.join(fullDir, 'bin', 'java.exe'));
-              this.addCandidate(candidateBinaries, path.join(fullDir, 'jre', 'bin', 'java.exe'));
+              this.addCandidate(candidateBinaries, path.join(fullDir, 'bin', javaName));
+              this.addCandidate(candidateBinaries, path.join(fullDir, 'jre', 'bin', javaName));
             }
           }
           // Also check if root itself is a JDK
-          this.addCandidate(candidateBinaries, path.join(root, 'bin', 'java.exe'));
+          this.addCandidate(candidateBinaries, path.join(root, 'bin', javaName));
         } catch (e) {
           // ignore inaccessible dirs
         }

@@ -60,10 +60,13 @@ export class PathManager {
                       process.cwd();
       this.userBaseDir = path.join(appPath, 'portable');
     } else {
-      // Default dynamic base: %APPDATA%\VoxelPlus or UserHome\.voxelplus
-      const appData = process.env.APPDATA || (process.platform === 'win32'
-        ? path.join(os.homedir(), 'AppData', 'Roaming')
-        : path.join(os.homedir(), '.config'));
+      // Default dynamic base: %APPDATA%\VoxelPlus on Windows,
+      // $XDG_CONFIG_HOME/VoxelPlus (or ~/.config/VoxelPlus) on Linux/macOS.
+      const appData = process.env.APPDATA
+        || process.env.XDG_CONFIG_HOME
+        || (process.platform === 'win32'
+          ? path.join(os.homedir(), 'AppData', 'Roaming')
+          : path.join(os.homedir(), '.config'));
       
       this.userBaseDir = path.join(appData, 'VoxelPlus');
     }

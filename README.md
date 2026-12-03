@@ -6,14 +6,14 @@
 
 [![Build Status](https://img.shields.io/badge/build-passing-brightgreen)](https://github.com/GHisDW/voxelplus)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Windows-lightgray)](https://github.com/GHisDW/voxelplus)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%2B%20Linux-lightgray)](https://github.com/GHisDW/voxelplus)
 [![Discord](https://img.shields.io/badge/discord-Join%20Server-5865F2)](https://discord.gg/z6GTYnRgM)
 
 **For contributing, showcasing, testing, and keeping up with development, we highly encourage you to join the Discord server.**
 
 </div>
 
-Voxel⁺ is a Windows-first Electron launcher for isolated, moddable singleplayer Minecraft instances, with loader-specific support for Fabric, Quilt, Forge, and NeoForge.
+Voxel⁺ is a cross-platform Electron launcher for isolated, moddable singleplayer Minecraft instances, with loader-specific support for Fabric, Quilt, Forge, and NeoForge on both Windows and Linux.
 
 It's free, it's offline after the required files are downloaded, and it's fully moddable. Each instance owns its loader and Gradle setup so it can be prepared and launched independently. 🍪
 
@@ -69,13 +69,13 @@ We'll continue monitoring Fabric and Loom development as Voxel⁺ grows, but use
 * ✨ Shader support
 * 📜 Live Minecraft and Gradle logs
 * 🛠️ Per-instance Loom and Gradle environments
-* 🌗 Full light, dark and “follow Windows” themes across every screen
+* 🌗 Full light, dark and “follow system” themes across every screen
 * 👤 Built-in Skin Manager
 * 💾 Persistent per-instance configuration
 * ⚙️ Automatic Minecraft development environment setup
 * 🔄 Automatic update checks against GitHub Releases (optional prompts, plus forced updates for releases marked `[mandatory]`, a raised `[min:...]` version, or a major bump)
 * 🛡️ Updates only ever replace `VoxelPlus.exe` — instances, worlds, settings and VPacks are never touched
-* 🚀 Portable-first packaging: `npm run dist` emits a single-file portable `.exe` **and** a pre-extracted zip that launches instantly; the boot animation is painted before any IPC round-trip
+* 🚀 Portable-first packaging: `npm run dist` emits a single-file portable `.exe` **and** a pre-extracted zip on Windows; on Linux, `npm run dist:linux` emits a portable `.tar.gz` (`npm run dist:all` builds both).
 
 > **Minecraft is better with mods. We don't make the rules. 😎**
 
@@ -114,6 +114,19 @@ That's the official guide. Start there — it has more step-by-step instructions
 Fewer.
 
 Not none. 😭
+
+### 🐧 Linux
+
+Voxel⁺ builds and runs natively on Linux. User data lives under `~/.config/VoxelPlus` (or `$XDG_CONFIG_HOME/VoxelPlus`) and instances under `~/.config/VoxelPlus/instances`.
+
+**Java:** automatic JDK installation is Windows-only (winget), so on Linux install a runtime via your package manager and re-scan in the Java Manager:
+- Debian/Ubuntu: `sudo apt install openjdk-21-jdk`
+- Fedora: `sudo dnf install java-21-openjdk`
+- Arch: `sudo pacman -S jdk21-openjdk`
+
+**Build:** `npm run dist:linux` emits a portable `.tar.gz` in `dist-linux/`; `npm run dist:all` builds Windows + Linux.
+
+Every loader (Fabric, Quilt, Forge, NeoForge) and every supported Minecraft version works identically on Linux — instances launch through the same Gradle / Fabric Loom pipeline.
 
 ## ⚡ Quick Start
 

@@ -1,7 +1,7 @@
 {
   "name": "voxelplus-launcher",
   "version": "1.2.0",
-  "description": "Voxel+ — a Windows Minecraft instance launcher for Fabric, Quilt, Forge, and NeoForge",
+  "description": "Voxel+ — a cross-platform (Windows + Linux) Minecraft instance launcher for Fabric, Quilt, Forge, and NeoForge",
   "main": "dist-electron/main.js",
   "repository": {
     "type": "git",
@@ -32,6 +32,9 @@
     "catalog:build": "node tools/generate-catalog-vpacks.mjs",
     "dist": "npm run build && electron-builder --win --x64 --config.directories.output=dist-portable",
     "dist:portable": "npm run dist",
+    "dist:win": "npm run dist",
+    "dist:linux": "npm run build && electron-builder --linux --x64 --config.directories.output=dist-linux",
+    "dist:all": "npm run dist:win && npm run dist:linux",
     "dist:nsis": "npm run build && electron-builder --win --x64 --config.win.target=nsis --config.directories.output=dist-installer"
   },
   "dependencies": {
@@ -101,5 +104,17 @@
       "shortcutName": "Voxel+ Launcher"
     },
     "artifactName": "VoxelPlus-${version}-${arch}.${ext}"
+  },
+  "linux": {
+    "target": [
+      {
+        "target": "tar.gz",
+        "arch": ["x64"]
+      }
+    ],
+    "icon": "logo.png",
+    "executableName": "voxelplus",
+    "category": "Game",
+    "publish": null
   }
 }
