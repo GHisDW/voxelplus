@@ -143,6 +143,7 @@ begin
     'player_profiles', 'wallets', 'wallet_transactions', 'achievement_progress',
     'cosmetic_ownership', 'vpack_ownership', 'player_kv', 'account_meta'
   ] loop
+    execute format('drop policy if exists %I on public.%I', t || '_select_own', t);
     execute format(
       'create policy %I on public.%I for select to authenticated using (user_id = auth.uid())',
       t || '_select_own', t
@@ -186,9 +187,9 @@ begin
   if p_tx_id is not null and exists (
     select 1 from public.wallet_transactions where id = p_tx_id
   ) then
-    select balance, lifetime_earned, lifetime_spent
+    select w.balance, w.lifetime_earned, w.lifetime_spent
       into v_bal, v_le, v_ls
-      from public.wallets where user_id = p_user_id;
+      from public.wallets w where w.user_id = p_user_id;
     return query select p_tx_id, v_bal, v_le, v_ls;
     return;
   end if;
@@ -196,9 +197,9 @@ begin
   insert into public.wallets (user_id) values (p_user_id)
     on conflict (user_id) do nothing;
 
-  select balance, lifetime_earned, lifetime_spent
+  select w.balance, w.lifetime_earned, w.lifetime_spent
     into v_bal, v_le, v_ls
-    from public.wallets where user_id = p_user_id
+    from public.wallets w where w.user_id = p_user_id
     for update;
 
   if p_type = 'spend' then
@@ -266,7 +267,8 @@ begin
     p_user_id, 'spend', p_price,
     'Purchased cosmetic: ' || p_cosmetic_id, p_cosmetic_id);
 
-  select balance into v_balance from public.wallets where user_id = p_user_id;
+  select w.balance into v_balance
+    from public.wallets w where w.user_id = p_user_id;
   return query select v_balance;
 end $$;
 
@@ -336,7 +338,8 @@ as $$
 declare
   v_migrated boolean;
   w         jsonb;
-  t         jsonb;
+  e         jsonb;
+  r         record;
 begin
   perform 1 from public.account_meta where user_id = p_user_id for update;
   select data_migrated into v_migrated from public.account_meta where user_id = p_user_id;
@@ -356,49 +359,54 @@ begin
       values (p_user_id,
               (w ->> 'balance')::int,
               coalesce((w ->> 'lifetimeEarned')::int, 0),
-              coalesce((w ->> 'lifetimeSpent')::int, 0));
+              coalesce((w ->> 'lifetimeSpent')::int, 0))
+      on conflict (user_id) do update
+        set balance = excluded.balance,
+            lifetime_earned = excluded.lifetime_earned,
+            lifetime_spent = excluded.lifetime_spent,
+            updated_at = now();
   else
     insert into public.wallets (user_id) values (p_user_id)
       on conflict (user_id) do nothing;
   end if;
 
   -- Transactions (deduplicated by id).
-  for t in select * from jsonb_array_elements(coalesce(p_state -> 'transactions', '[]'::jsonb)) loop
+  for e in select value from jsonb_array_elements(coalesce(p_state -> 'transactions', '[]'::jsonb)) loop
     insert into public.wallet_transactions (id, user_id, type, amount, reason, source_id, created_at)
-      values ((t ->> 'id')::uuid, p_user_id, t ->> 'type', (t ->> 'amount')::int,
-              coalesce(t ->> 'reason', ''), t ->> 'sourceId',
-              coalesce((t ->> 'timestamp')::timestamptz, now()))
+      values ((e ->> 'id')::uuid, p_user_id, e ->> 'type', (e ->> 'amount')::int,
+              coalesce(e ->> 'reason', ''), e ->> 'sourceId',
+              coalesce((e ->> 'timestamp')::timestamptz, now()))
       on conflict (id) do nothing;
   end loop;
 
   -- Achievements.
-  for t in select * from jsonb_each(coalesce(p_state -> 'achievements', '{}'::jsonb)) loop
+  for r in select key, value from jsonb_each(coalesce(p_state -> 'achievements', '{}'::jsonb)) loop
     insert into public.achievement_progress
       (user_id, achievement_id, current_value, unlocked, unlocked_at, reward_claimed, stages_claimed)
-      values (p_user_id, t.key,
-              coalesce((t.value ->> 'currentValue')::int, 0),
-              coalesce((t.value ->> 'unlocked')::boolean, false),
-              (t.value ->> 'unlockedAt')::timestamptz,
-              coalesce((t.value ->> 'rewardClaimed')::boolean, false),
-              coalesce((select array_agg(x::int) from jsonb_array_elements_text(t.value -> 'stagesClaimed') x), '{}'))
+      values (p_user_id, r.key,
+              coalesce((r.value ->> 'currentValue')::int, 0),
+              coalesce((r.value ->> 'unlocked')::boolean, false),
+              (r.value ->> 'unlockedAt')::timestamptz,
+              coalesce((r.value ->> 'rewardClaimed')::boolean, false),
+              coalesce((select array_agg(x::int) from jsonb_array_elements_text(r.value -> 'stagesClaimed') x), '{}'))
       on conflict (user_id, achievement_id) do nothing;
   end loop;
 
   -- Cosmetics.
-  for t in select * from jsonb_each(coalesce(p_state -> 'cosmetics', '{}'::jsonb)) loop
+  for r in select key, value from jsonb_each(coalesce(p_state -> 'cosmetics', '{}'::jsonb)) loop
     insert into public.cosmetic_ownership (user_id, cosmetic_id, acquired_at, source)
-      values (p_user_id, t.key,
-              coalesce((t.value ->> 'acquiredAt')::timestamptz, now()),
-              coalesce(t.value ->> 'source', 'default'))
+      values (p_user_id, r.key,
+              coalesce((r.value ->> 'acquiredAt')::timestamptz, now()),
+              coalesce(r.value ->> 'source', 'default'))
       on conflict (user_id, cosmetic_id) do nothing;
   end loop;
 
   -- VPack ownership.
-  for t in select * from jsonb_each(coalesce(p_state -> 'vpacks', '{}'::jsonb)) loop
+  for r in select key, value from jsonb_each(coalesce(p_state -> 'vpacks', '{}'::jsonb)) loop
     insert into public.vpack_ownership (user_id, pack_id, acquired_at, price)
-      values (p_user_id, t.key,
-              coalesce((t.value ->> 'acquiredAt')::timestamptz, now()),
-              coalesce((t.value ->> 'price')::int, 0))
+      values (p_user_id, r.key,
+              coalesce((r.value ->> 'acquiredAt')::timestamptz, now()),
+              coalesce((r.value ->> 'price')::int, 0))
       on conflict (user_id, pack_id) do nothing;
   end loop;
 
