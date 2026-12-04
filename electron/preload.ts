@@ -34,7 +34,10 @@ import {
   UpdateInstallResult,
   UpdateProgressEvent,
   UpdateRuntimeInfo,
-  JavaInstallProgressEvent
+  JavaInstallProgressEvent,
+  CloudAccountStatus,
+  CloudAuthResult,
+  CloudSyncResult
 } from './types';
 
 const api = {
@@ -116,6 +119,18 @@ const api = {
   getCosmetics: (): Promise<{ catalogue: CosmeticDefinition[]; owned: CosmeticOwnership[]; effects: CosmeticEffect[] }> => ipcRenderer.invoke('player:getCosmetics'),
   purchaseCosmetic: (cosmeticId: string): Promise<{ success: boolean; error?: string; wallet?: WalletState }> => ipcRenderer.invoke('player:purchaseCosmetic', cosmeticId),
   equipCosmetic: (cosmeticId: string | null, effectId: string | null): Promise<PlayerProfile> => ipcRenderer.invoke('player:equipCosmetic', cosmeticId, effectId),
+
+  // Cloud Accounts
+  getCloudStatus: (): Promise<CloudAccountStatus> => ipcRenderer.invoke('account:getStatus'),
+  configureCloudApi: (url: string | null): Promise<CloudAccountStatus> => ipcRenderer.invoke('account:configure', url),
+  cloudLogin: (username: string, password: string): Promise<CloudAuthResult> => ipcRenderer.invoke('account:login', username, password),
+  cloudRegister: (username: string, password: string): Promise<CloudAuthResult> => ipcRenderer.invoke('account:register', username, password),
+  cloudRecover: (username: string, code: string, newPassword: string): Promise<CloudAuthResult> => ipcRenderer.invoke('account:recover', username, code, newPassword),
+  cloudLogout: (): Promise<boolean> => ipcRenderer.invoke('account:logout'),
+  cloudSyncNow: (): Promise<CloudSyncResult> => ipcRenderer.invoke('account:syncNow'),
+  cloudListApiKeys: (): Promise<unknown[]> => ipcRenderer.invoke('account:listApiKeys'),
+  cloudCreateApiKey: (label: string, scopes: string[]): Promise<{ apiKey: unknown; rawKey: string }> => ipcRenderer.invoke('account:createApiKey', label, scopes),
+  cloudRevokeApiKey: (id: string): Promise<boolean> => ipcRenderer.invoke('account:revokeApiKey', id),
 
   // Arcade
   getStockerData: (): Promise<StockerSaveData> => ipcRenderer.invoke('arcade:getStockerData'),

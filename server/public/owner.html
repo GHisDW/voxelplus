@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Voxel+ Owner Console</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; background: #0b0f17; color: #e5e9f0; }
+  header { padding: 14px 24px; border-bottom: 1px solid #1f2937; display: flex; align-items: center; gap: 12px; }
+  header h1 { font-size: 1rem; margin: 0; }
+  main { padding: 24px; max-width: 1100px; margin: 0 auto; }
+  .card { background: #111827; border: 1px solid #1f2937; border-radius: 10px; padding: 16px; margin-bottom: 20px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .stat { background: #0f172a; border: 1px solid #1f2937; border-radius: 8px; padding: 14px; }
+  .stat .n { font-size: 1.6rem; font-weight: 800; }
+  .stat .l { font-size: .75rem; color: #94a3b8; text-transform: uppercase; letter-spacing: .05em; }
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #1f2937; }
+  th { color: #94a3b8; font-size: .72rem; text-transform: uppercase; }
+  input, select, button { font: inherit; padding: 8px 10px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #e5e9f0; }
+  button { background: #2563eb; border: none; cursor: pointer; font-weight: 600; }
+  button.ghost { background: #1e293b; }
+  button.danger { background: #7f1d1d; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  #login { max-width: 380px; margin: 12vh auto; }
+  .hidden { display: none !important; }
+  .muted { color: #94a3b8; font-size: .8rem; }
+  .pill { font-size: .7rem; padding: 2px 8px; border-radius: 999px; background: #1e293b; }
+  .pill.on { background: #14532d; color: #86efac; }
+  .pill.off { background: #7f1d1d; color: #fca5a5; }
+  pre { background: #0f172a; padding: 10px; border-radius: 6px; overflow-x: auto; font-size: .78rem; }
+</style>
+</head>
+<body>
+<header><h1>⬢ Voxel+ Owner Console</h1><span class="muted" id="who"></span></header>
+<main>
+  <div class="card" id="login">
+    <h2 style="margin-top:0">Owner sign-in</h2>
+    <p class="muted">Requires a Voxel+ account listed in <code>platform_admins</code>.</p>
+    <div class="row" style="flex-direction:column; align-items:stretch">
+      <input id="username" placeholder="username" autocomplete="username" />
+      <input id="password" type="password" placeholder="password" autocomplete="current-password" />
+      <button onclick="login()">Sign in</button>
+      <div class="muted" id="loginError"></div>
+    </div>
+  </div>
+
+  <div id="app" class="hidden">
+    <div class="card"><div class="grid" id="stats"></div></div>
+
+    <div class="card">
+      <h2 style="margin-top:0">Tenants / Players</h2>
+      <table><thead><tr><th>Username</th><th>Tenant</th><th>Plan</th><th>Status</th><th>Created</th><th></th></tr></thead>
+      <tbody id="tenants"></tbody></table>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0">API Keys</h2>
+      <table><thead><tr><th>Label</th><th>Prefix</th><th>Tenant</th><th>Scopes</th><th>Status</th><th>Last used</th></tr></thead>
+      <tbody id="keys"></tbody></table>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0">Audit Events</h2>
+      <table><thead><tr><th>Time</th><th>Action</th><th>Resource</th><th>Actor</th><th>Tenant</th></tr></thead>
+      <tbody id="audit"></tbody></table>
+    </div>
+  </div>
+</main>
+<script>
+let token = sessionStorage.getItem('vp_owner_token') || '';
+let plans = [];
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    ...opts,
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(opts.headers || {}) }
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+  return data;
+}
+
+async function login() {
+  document.getElementById('loginError').textContent = '';
+  try {
+    const r = await api('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username: document.getElementById('username').value.trim(), password: document.getElementById('password').value })
+    });
+    token = r.session.accessToken;
+    sessionStorage.setItem('vp_owner_token', token);
+    document.getElementById('who').textContent = '@' + r.user.username;
+    document.getElementById('login').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    await refresh();
+  } catch (e) {
+    document.getElementById('loginError').textContent = e.message;
+  }
+}
+
+async function refresh() {
+  const [ov, tn, pl, ev, keys] = await Promise.all([
+    api('/owner/overview'), api('/owner/tenants'), api('/owner/plans'), api('/owner/audit-events?limit=50'), api('/owner/api-keys')
+  ]);
+  plans = pl.plans || [];
+  document.getElementById('stats').innerHTML = [
+    ['Tenants', ov.tenants], ['Players', ov.players], ['Active API keys', ov.activeApiKeys], ['Audit events (24h)', ov.auditEvents24h]
+  ].map(([l, n]) => `<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+
+  const planOpts = plans.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+  document.getElementById('tenants').innerHTML = (tn.tenants || []).map(t => `
+    <tr>
+      <td>${t.username ? '@' + t.username : '—'}</td>
+      <td class="muted">${t.slug}</td>
+      <td><select onchange="setPlan('${t.id}', this.value)">${planOpts.replace(`value="${t.plan_id}"`, `value="${t.plan_id}" selected`)}</select></td>
+      <td><span class="pill ${t.is_active ? 'on' : 'off'}">${t.is_active ? 'active' : 'suspended'}</span></td>
+      <td class="muted">${new Date(t.created_at).toLocaleDateString()}</td>
+      <td><button class="ghost" onclick="toggleStatus('${t.id}', ${!t.is_active})">${t.is_active ? 'Suspend' : 'Activate'}</button></td>
+    </tr>`).join('') || '<tr><td colspan="6" class="muted">No tenants yet.</td></tr>';
+
+  const tenantName = id => { const t = (tn.tenants || []).find(x => x.id === id); return t ? (t.username || t.slug) : id.slice(0, 8); };
+  document.getElementById('keys').innerHTML = (keys.apiKeys || []).map(k => `
+    <tr><td>${k.label}</td><td class="muted">${k.key_prefix}…</td><td>${tenantName(k.tenant_id)}</td>
+    <td class="muted">${(k.scopes || []).join(', ')}</td>
+    <td><span class="pill ${k.is_active ? 'on' : 'off'}">${k.is_active ? 'active' : 'revoked'}</span></td>
+    <td class="muted">${k.last_used_at ? new Date(k.last_used_at).toLocaleString() : 'never'}</td></tr>`).join('')
+    || '<tr><td colspan="6" class="muted">No API keys.</td></tr>';
+
+  document.getElementById('audit').innerHTML = (ev.events || []).map(e => `
+    <tr><td class="muted">${new Date(e.created_at).toLocaleString()}</td><td>${e.action}</td>
+    <td class="muted">${e.resource}</td><td class="muted">${e.actor_id ? e.actor_id.slice(0, 8) : '—'}</td>
+    <td class="muted">${e.tenant_id ? e.tenant_id.slice(0, 8) : '—'}</td></tr>`).join('')
+    || '<tr><td colspan="5" class="muted">No audit events.</td></tr>';
+}
+
+async function setPlan(id, planId) {
+  try { await api('/owner/tenants/' + id + '/plan', { method: 'POST', body: JSON.stringify({ plan_id: planId }) }); await refresh(); }
+  catch (e) { alert(e.message); }
+}
+async function toggleStatus(id, activate) {
+  try { await api('/owner/tenants/' + id + '/status', { method: 'POST', body: JSON.stringify({ is_active: activate }) }); await refresh(); }
+  catch (e) { alert(e.message); }
+}
+
+if (token) {
+  document.getElementById('login').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  refresh().catch(() => { token = ''; sessionStorage.removeItem('vp_owner_token'); location.reload(); });
+}
+</script>
+</body>
+</html>

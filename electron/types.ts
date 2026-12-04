@@ -619,3 +619,37 @@ export interface UpdateRuntimeInfo {
   canAutoInstall: boolean;
   platform: string;
 }
+
+// ─── Cloud Accounts ─────────────────────────────────────────────────────────
+
+export interface CloudSessionUser {
+  id: string;
+  username: string;
+}
+
+export interface CloudAccountStatus {
+  /** True when a Voxel+ API endpoint is configured (env or cloud-config.json). */
+  configured: boolean;
+  apiUrl: string | null;
+  signedIn: boolean;
+  username: string | null;
+  planId: string | null;
+  planName: string | null;
+  lastSyncAt: string | null;
+  /** True while a background push/pull is in flight or queued. */
+  syncPending: boolean;
+}
+
+export interface CloudAuthResult {
+  success: boolean;
+  error?: string;
+  /** Present only on register — shown once, never stored by the app. */
+  recoveryCodes?: string[];
+  username?: string;
+}
+
+export interface CloudSyncResult {
+  success: boolean;
+  error?: string;
+  imported?: boolean;
+}

@@ -134,10 +134,27 @@ export class PlayerDataStore {
       const dir = path.dirname(this.filePath);
       if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(this.filePath, JSON.stringify(this.data, null, 2), 'utf-8');
+      this.onDataChanged?.();
     } catch (e) {
       console.error('Failed to save player data', e);
     }
   }
+
+  /** Returns a shallow copy of the full persisted schema (for cloud sync). */
+  public getSnapshot(): PlayerDataSchema {
+    return {
+      profile: { ...this.data.profile },
+      wallet: { ...this.data.wallet },
+      transactions: this.data.transactions.map(t => ({ ...t })),
+      achievements: JSON.parse(JSON.stringify(this.data.achievements)),
+      cosmetics: JSON.parse(JSON.stringify(this.data.cosmetics)),
+      vpacks: JSON.parse(JSON.stringify(this.data.vpacks)),
+      _starterBonusGranted: this.data._starterBonusGranted
+    };
+  }
+
+  /** Optional hook fired after every persisted mutation (used by cloud sync). */
+  public onDataChanged: (() => void) | null = null;
 
   public getProfile(): PlayerProfile {
     return { ...this.data.profile };

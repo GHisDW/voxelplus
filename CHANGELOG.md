@@ -4,6 +4,21 @@ All notable changes to Voxel⁺ will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+* Optional cloud accounts backed by Supabase Auth + Postgres (username/password, no email required)
+* One-time recovery codes for password reset (no email recovery)
+* Cross-device sync of wallet (VP), transactions, achievements, cosmetics, VPack ownership, and arcade saves
+* Idempotent, transaction-safe cloud wallet via `voxel_apply_wallet_tx` / `voxel_import_player_state` RPCs
+* Row Level Security: read-own for players, service-role-only writes
+* `server/` — Hono + `@tenantscale/sdk`/`@tenantscale/hono` cloud API (Node ≥22)
+* TenantScale tenant-per-player model: plans, scoped device API keys, rate limiting, audit events
+* `/v1` machine API with API-key + scope enforcement; owner console at `/owner-console`
+* New **Account** page in the launcher (sign in/up/recover, sync status, API key management)
+* `docs/CLOUD_ACCOUNTS.md` — architecture, setup, and security notes
+
 ## [1.2.0] - 2026-10-29
 
 ### Added

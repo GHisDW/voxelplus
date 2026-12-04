@@ -85,6 +85,9 @@ export class ArcadeStore {
     return def;
   }
 
+  /** Optional hook fired after every persisted mutation (used by cloud sync). */
+  public onDataChanged: (() => void) | null = null;
+
   public save(stockerToSave?: StockerSaveData, cookieToSave?: CookieClickerSaveData): void {
     if (stockerToSave) this.stockerData = stockerToSave;
     if (cookieToSave) this.cookieData = cookieToSave;
@@ -96,6 +99,7 @@ export class ArcadeStore {
         JSON.stringify({ stocker: this.stockerData, cookie: this.cookieData }, null, 2),
         'utf-8'
       );
+      this.onDataChanged?.();
     } catch (e) {
       console.error('Failed to save arcade data', e);
     }

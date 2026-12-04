@@ -5,6 +5,7 @@ import { ContentPage } from './pages/ContentPage';
 import { PlayerPage } from './pages/PlayerPage';
 import { ShopPage } from './pages/ShopPage';
 import { ArcadePage } from './pages/ArcadePage';
+import { AccountPage } from './pages/AccountPage';
 import { LogsPage } from './pages/LogsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { OnboardingPage } from './pages/OnboardingPage';
@@ -32,6 +33,7 @@ class VPlusApp {
   private playerPage!: PlayerPage;
   private shopPage!: ShopPage;
   private arcadePage!: ArcadePage;
+  private accountPage!: AccountPage;
   private logsPage!: LogsPage;
   private settingsPage!: SettingsPage;
 
@@ -164,6 +166,7 @@ class VPlusApp {
     this.playerPage = new PlayerPage();
     this.shopPage = new ShopPage();
     this.arcadePage = new ArcadePage();
+    this.accountPage = new AccountPage();
     this.logsPage = new LogsPage();
     this.settingsPage = new SettingsPage({
       onRedoOnboarding: () => this.showOnboarding()
@@ -261,6 +264,7 @@ class VPlusApp {
       case 'player': return this.playerPage;
       case 'shop': return this.shopPage;
       case 'arcade': return this.arcadePage;
+      case 'account': return this.accountPage;
       case 'logs': return this.logsPage;
       case 'settings': return this.settingsPage;
       default: return null;

@@ -9,6 +9,9 @@ import { DownloadManager } from './backend/modrinth/downloader';
 import { setAchievementUnlockCallback } from './backend/player/achievementEngine';
 import { encodeVoxelIpcError } from './backend/diagnostics';
 import { UpdateService } from './backend/updates/updateService';
+import { CloudAccountService } from './backend/cloud/cloudAccount';
+import { PlayerDataStore } from './backend/player/playerDataStore';
+import { ArcadeStore } from './backend/arcade/arcadeStore';
 import * as validate from './backend/ipc/validate';
 import { VoxelErrorCategory } from './types';
 
@@ -217,6 +220,24 @@ function registerIpcHandlers() {
   handle('player:equipCosmetic', 'IPC', async (_, cosmeticId, effectId) =>
     CommandManager.equipCosmetic(v.opt(cosmeticId, 'cosmetic id'), v.opt(effectId, 'effect id')));
 
+  // Cloud Accounts
+  const cloud = () => CloudAccountService.getInstance();
+  handle('account:getStatus', 'IPC', async () => cloud().getStatus());
+  handle('account:configure', 'CONFIGURATION', async (_, url) =>
+    cloud().configureApiUrl(url === null || url === undefined ? null : v.text(url, 'api url', 256)));
+  handle('account:login', 'IPC', async (_, username, password) =>
+    cloud().login(v.text(username, 'username', 64), v.text(password, 'password', 256)));
+  handle('account:register', 'IPC', async (_, username, password) =>
+    cloud().register(v.text(username, 'username', 64), v.text(password, 'password', 256)));
+  handle('account:recover', 'IPC', async (_, username, code, newPassword) =>
+    cloud().recover(v.text(username, 'username', 64), v.text(code, 'recovery code', 32), v.text(newPassword, 'new password', 256)));
+  handle('account:logout', 'IPC', async () => { await cloud().logout(); return true; });
+  handle('account:syncNow', 'IPC', async () => cloud().syncNow());
+  handle('account:listApiKeys', 'IPC', async () => cloud().listApiKeys());
+  handle('account:createApiKey', 'IPC', async (_, label, scopes) =>
+    cloud().createApiKey(v.text(label, 'key label', 64), validateStringArray(scopes, 'scopes') ?? []));
+  handle('account:revokeApiKey', 'IPC', async (_, id) => { await cloud().revokeApiKey(v.text(id, 'key id', 64)); return true; });
+
   // Arcade
   handle('arcade:getStockerData', 'IPC', async () => CommandManager.getStockerData());
   handle('arcade:recordStockerRun', 'IPC', async (_, run) => CommandManager.recordStockerRun(v.obj(run, 'stocker run') as any));
@@ -370,6 +391,11 @@ function createWindow() {
 
 app.whenReady().then(() => {
   PathManager.initialize();
+  // Cloud sync hooks: any local player/arcade mutation schedules a debounced
+  // push to the cloud API when a session exists (no-op otherwise).
+  const notifyCloud = () => CloudAccountService.getInstance().notifyDataChanged();
+  PlayerDataStore.getInstance().onDataChanged = notifyCloud;
+  ArcadeStore.getInstance().onDataChanged = notifyCloud;
   // A `.old` backup only exists after a successful in-place update; if we are
   // running now, the new build started, so the backup can be reclaimed.
   UpdateService.cleanupStaleBackup();

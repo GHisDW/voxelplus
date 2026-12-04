@@ -1,6 +1,6 @@
 import { getItemDataUrl } from '../assets/items';
 
-export type PageId = 'instances' | 'content' | 'player' | 'shop' | 'arcade' | 'logs' | 'settings';
+export type PageId = 'instances' | 'content' | 'player' | 'shop' | 'arcade' | 'account' | 'logs' | 'settings';
 
 export interface SidebarEvents {
   onNavigate: (page: PageId) => void;
@@ -18,6 +18,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'player',    label: 'Player',    itemTextureId: 'minecraft:diamond' },
   { id: 'shop',      label: 'Shop',      itemTextureId: 'minecraft:emerald' },
   { id: 'arcade',    label: 'Arcade',    itemTextureId: 'minecraft:cookie' },
+  { id: 'account',   label: 'Account',   itemTextureId: 'minecraft:compass' },
   { id: 'logs',      label: 'Logs',      itemTextureId: 'minecraft:command_block' },
   { id: 'settings',  label: 'Settings',  itemTextureId: 'minecraft:redstone' }
 ];
