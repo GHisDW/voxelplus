@@ -1,0 +1,20 @@
+# Render blueprint — deploy with "New > Blueprint" pointing at this repo.
+# Set the env vars in the Render dashboard (or via render.yaml envVars with sync:false).
+services:
+  - type: web
+    name: voxelplus-api
+    runtime: docker
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: ./server
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "8787"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false

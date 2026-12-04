@@ -7,6 +7,7 @@ import type { PortalSessionInfo, ApiKeyInfo } from '@tenantscale/sdk';
 import {
   authenticateApiKey,
   rateLimitByApiKey,
+  rateLimitByIp,
   requirePortalSession,
   requireSuperAdmin
 } from '@tenantscale/hono';
@@ -45,6 +46,14 @@ app.use('*', cors({
   allowHeaders: ['Content-Type', 'Authorization', 'x-api-key']
 }));
 
+app.use('*', async (c, next) => {
+  await next();
+  c.header('X-Content-Type-Options', 'nosniff');
+  c.header('X-Frame-Options', 'DENY');
+  c.header('Referrer-Policy', 'no-referrer');
+  c.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+});
+
 // Inject shared services into every request context.
 app.use('*', async (c, next) => {
   c.set('supabase', supabase);
@@ -58,6 +67,7 @@ app.get('/health', c => c.json({ ok: true, service: 'voxelplus-api', time: new D
 
 // TenantScale middleware chains — order matters: authenticate first, then
 // scope/role guards inside the routers.
+app.use('/auth/*', rateLimitByIp(tsOpts));
 app.use('/player/*', requirePortalSession(tsOpts));
 app.use('/account/*', requirePortalSession(tsOpts));
 app.use('/v1/*', authenticateApiKey(tsOpts), rateLimitByApiKey(tsOpts));

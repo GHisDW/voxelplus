@@ -67,11 +67,27 @@ cd server
 cp .env.example .env   # fill in SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
 npm install
 npm run dev            # tsx watch, http://localhost:8787
-# or: npm run build && npm start
+# or: npm run build && npm start   (Node loads .env automatically)
 ```
 
-Deploy anywhere Node ≥22 runs (Render, Railway, Fly, a VPS, or locally for
-dev). The service-role key must **never** be shipped inside the Electron app.
+#### Deploy to production (Render — free tier works)
+
+1. Push this repo to GitHub.
+2. Render dashboard → **New → Blueprint** → connect the repo. `render.yaml`
+   at the repo root configures a Docker web service (`server/Dockerfile`)
+   with `/health` checks.
+3. In the service's **Environment** tab, set `SUPABASE_URL`,
+   `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (values from
+   `server/.env`), leave `NODE_ENV=production`.
+4. Deploy. You get `https://voxelplus-api.onrender.com` (or your chosen
+   name). Free-tier services sleep when idle — the first request after
+   ~15 min takes ~30 s to wake; the launcher's sync retries, so this is
+   tolerable, or use a paid instance / another host for always-on.
+
+Other hosts (Railway, Fly.io, VPS): run `node --env-file=.env
+dist/src/index.js` from `server/` after `npm ci && npm run build` — any
+Node ≥22 host works. The service-role key must **never** be shipped inside
+the Electron app or committed to git.
 
 ### 3. Launcher
 
