@@ -71,9 +71,6 @@ repositories {
 
 neoForge {
     version = "${config.loaderVersion}"
-    parchment {
-        minecraftVersion = "${mcVersion}"
-    }
     runs {
         client {
             client()
@@ -112,7 +109,20 @@ apply plugin: 'maven-publish'
 version = '1.0.0'
 group = 'com.voxelplus'
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(${config.javaMinVersion})
+// Do not pin a toolchain to an exact JDK major: the launcher may only have a
+// newer JDK installed (for example Java 21 for a 1.20.x project). Compile to
+// the Minecraft-required bytecode level with --release instead.
+java {
+    sourceCompatibility = JavaVersion.toVersion('${config.javaMinVersion === 8 ? '1.8' : String(config.javaMinVersion)}')
+    targetCompatibility = JavaVersion.toVersion('${config.javaMinVersion === 8 ? '1.8' : String(config.javaMinVersion)}')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    if (JavaVersion.current().isJava9Compatible()) {
+        options.release = ${config.javaMinVersion}
+    }
+}
 
 minecraft {
     mappings channel: 'official', version: '${mcVersion}'
