@@ -43,6 +43,12 @@ export class FabricLoaderProvider implements ILoaderProvider {
       ? requestedLoaderVersion
       : spec.loaderVersion;
 
+    // Loom runs inside Gradle, so the JVM that launches Gradle must meet
+    // gradleJvmMin. For 1.15.x/1.16.x the Minecraft client prefers Java 8 but
+    // Loom 1.8 requires Java 17+, which Gradle also uses to run the client.
+    const javaMin = Math.max(profile.java.clientJavaMin, profile.java.gradleJvmMin);
+    const javaRecommended = Math.max(profile.java.clientJavaRecommended, profile.java.gradleJvmMin);
+
     return {
       loaderVersion: loaderVer,
       buildPlugin: spec.pluginId || 'net.fabricmc.fabric-loom',
@@ -50,8 +56,8 @@ export class FabricLoaderProvider implements ILoaderProvider {
       mappingsVersion: spec.yarnMappings ?? `${minecraftVersion}+build.1`,
       apiDependency: spec.fabricApiVersion ? `net.fabricmc.fabric-api:fabric-api:${spec.fabricApiVersion}` : undefined,
       gradleVersion: spec.gradleVersion,
-      javaMinVersion: profile.java.clientJavaMin,
-      javaRecommendedVersion: profile.java.clientJavaRecommended
+      javaMinVersion: javaMin,
+      javaRecommendedVersion: javaRecommended
     };
   }
 
@@ -110,11 +116,24 @@ export class QuiltLoaderProvider implements ILoaderProvider {
       loomVer = '1.6-SNAPSHOT';
     }
 
+    // Quilt Mappings build numbers differ per Minecraft version; +build.1 only
+    // exists for a few of them. Pin a published build for each version.
+    const quiltMappingsBuilds: Record<string, string> = {
+      '1.21.4': 'build.5',
+      '1.21.1': 'build.9',
+      '1.20.4': 'build.3',
+      '1.20.1': 'build.23',
+      '1.19.4': 'build.10',
+      '1.19.2': 'build.22',
+      '1.18.2': 'build.26'
+    };
+    const mappingsBuild = quiltMappingsBuilds[minecraftVersion] || 'build.1';
+
     return {
       loaderVersion: loaderVer,
       buildPlugin: 'org.quiltmc.loom',
       buildPluginVersion: loomVer,
-      mappingsVersion: `org.quiltmc:quilt-mappings:${minecraftVersion}+build.1:intermediary-v2`,
+      mappingsVersion: `org.quiltmc:quilt-mappings:${minecraftVersion}+${mappingsBuild}:intermediary-v2`,
       gradleVersion: gradleVer,
       javaMinVersion: javaMin,
       javaRecommendedVersion: javaRec
@@ -213,8 +232,11 @@ export class NeoForgeLoaderProvider implements ILoaderProvider {
     '1.21.3': '21.3.36-beta',
     '1.21.1': '21.1.72',
     '1.21': '21.0.167',
-    '1.20.6': '20.6.119',
-    '1.20.4': '20.4.237'
+    // 20.6.119 has no Gradle module metadata for moddev; 20.6.144 publishes it.
+    '1.20.6': '20.6.144',
+    // 20.4.237 only has a POM (no Gradle module metadata), so ModDevGradle
+    // cannot find the neoforge-moddev-bundle variant. 20.4.253 publishes it.
+    '1.20.4': '20.4.253'
   };
 
   public resolveConfig(minecraftVersion: string, requestedLoaderVersion?: string): LoaderConfig {
@@ -230,7 +252,8 @@ export class NeoForgeLoaderProvider implements ILoaderProvider {
     if (minecraftVersion.startsWith('1.20.4')) {
       javaMin = 17;
       javaRec = 17;
-      gradleVer = '8.7';
+      // ModDevGradle 1.0.18 refuses to start on Gradle older than 8.8.
+      gradleVer = '8.8';
       pluginVer = '1.0.18';
     }
 
@@ -251,7 +274,7 @@ export class NeoForgeLoaderProvider implements ILoaderProvider {
 
   public getAvailableLoaderVersions(minecraftVersion: string): string[] {
     const def = this.getDefaultLoaderVersion(minecraftVersion);
-    const versions = [def, '21.1.72', '21.1.65', '21.0.167', '20.4.237'];
+    const versions = [def, '21.1.72', '21.1.65', '21.0.167', '20.4.253'];
     return Array.from(new Set(versions));
   }
 }
