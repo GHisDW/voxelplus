@@ -33,10 +33,7 @@ import {
   UpdateInstallResult,
   UpdateProgressEvent,
   UpdateRuntimeInfo,
-  JavaInstallProgressEvent,
-  CloudAccountStatus,
-  CloudAuthResult,
-  CloudSyncResult
+  JavaInstallProgressEvent
 } from '../../../electron/types';
 
 // Access the contextBridge exposed API
@@ -119,18 +116,6 @@ export const api = {
   getCosmetics: (): Promise<{ catalogue: CosmeticDefinition[]; owned: CosmeticOwnership[]; effects: CosmeticEffect[] }> => electronApi.getCosmetics(),
   purchaseCosmetic: (cosmeticId: string): Promise<{ success: boolean; error?: string; wallet?: WalletState }> => electronApi.purchaseCosmetic(cosmeticId),
   equipCosmetic: (cosmeticId: string | null, effectId: string | null): Promise<PlayerProfile> => electronApi.equipCosmetic(cosmeticId, effectId),
-
-  // Cloud Accounts
-  getCloudStatus: (): Promise<CloudAccountStatus> => electronApi.getCloudStatus(),
-  configureCloudApi: (url: string | null): Promise<CloudAccountStatus> => electronApi.configureCloudApi(url),
-  cloudLogin: (username: string, password: string): Promise<CloudAuthResult> => electronApi.cloudLogin(username, password),
-  cloudRegister: (username: string, password: string): Promise<CloudAuthResult> => electronApi.cloudRegister(username, password),
-  cloudRecover: (username: string, code: string, newPassword: string): Promise<CloudAuthResult> => electronApi.cloudRecover(username, code, newPassword),
-  cloudLogout: (): Promise<boolean> => electronApi.cloudLogout(),
-  cloudSyncNow: (): Promise<CloudSyncResult> => electronApi.cloudSyncNow(),
-  cloudListApiKeys: (): Promise<unknown[]> => electronApi.cloudListApiKeys(),
-  cloudCreateApiKey: (label: string, scopes: string[]): Promise<{ apiKey: unknown; rawKey: string }> => electronApi.cloudCreateApiKey(label, scopes),
-  cloudRevokeApiKey: (id: string): Promise<boolean> => electronApi.cloudRevokeApiKey(id),
 
   // Arcade
   getStockerData: (): Promise<StockerSaveData> => electronApi.getStockerData(),
