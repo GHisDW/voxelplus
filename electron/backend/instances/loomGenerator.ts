@@ -112,9 +112,13 @@ export class LoomProjectGenerator {
       );
     }
 
+    // The Gradle version must come from the selected loader's profile, not the
+    // Fabric profile: ForgeGradle 5 (1.16.5) rejects Gradle 8, and NeoForge
+    // 1.20.4 / Quilt need their own pinned Gradle versions.
+    const gradleDistributionUrl = `https\\://services.gradle.org/distributions/gradle-${compatibility.buildTool.gradleVersion}-bin.zip`;
     const gradleWrapperProps = `distributionBase=GRADLE_USER_HOME
 distributionPath=wrapper/dists
-distributionUrl=${getGradleDistributionUrl(mcVersion)}
+distributionUrl=${gradleDistributionUrl}
 networkTimeout=10000
 validateDistributionUrl=true
 zipStoreBase=GRADLE_USER_HOME
@@ -160,6 +164,15 @@ zipStorePath=wrapper/dists
     } else {
       fs.writeFileSync(destSh, EMBEDDED_GRADLEW_SH, 'utf-8');
     }
+    // copyFileSync does not carry the executable bit on POSIX; without it the
+    // launcher cannot spawn ./gradlew on Linux/macOS.
+    if (process.platform !== 'win32') {
+      try {
+        fs.chmodSync(destSh, 0o755);
+      } catch {
+        // best effort
+      }
+    }
 
     if (fs.existsSync(tJar)) {
       fs.copyFileSync(tJar, destJar);
@@ -177,6 +190,12 @@ zipStorePath=wrapper/dists
     loaderType: 'fabric' | 'quilt' | 'forge' | 'neoforge',
     compatibility: any
   ): Promise<void> {
+    // Tests (e.g. the E2E matrix) drive Gradle themselves. Skip the duplicate
+    // background download so only one Gradle process uses the instance folder.
+    if (process.env.VOXELPLUS_SKIP_PREDOWNLOAD === '1') {
+      return;
+    }
+
     const javaList = await JavaDetector.scanSystemJava();
     const resolvedEnv = MinecraftCompatibilityResolver.resolveEnvironment(mcVersion, javaList, undefined, loaderType);
 
