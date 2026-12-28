@@ -281,7 +281,7 @@ img {
 body.theme-light .sidebar {
   background-color: #d8cb9b;
   background-image:
-    linear-gradient(rgba(216, 203, 155, 0.35), rgba(216, 203, 155, 0.35)),
+    linear-gradient(rgba(216, 203, 155, 0.78), rgba(216, 203, 155, 0.78)),
     url('../assets/pixel/stone_bricks.png');
 }
 
@@ -775,6 +775,13 @@ body.theme-light .modal-content {
   border: 2px solid var(--mc-line) !important;
   box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.1), 4px 4px 0 rgba(0, 0, 0, 0.5) !important;
   font-weight: 600;
+  color: #f1ecdf;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.55);
+}
+
+body.theme-light .toast {
+  background-color: #2a231c !important;
+  color: #f1ecdf;
 }
 
 /* ---------- Instances shelf (home) ---------- */
@@ -1274,6 +1281,11 @@ body.theme-light .tab-btn.active {
   box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.07), inset -2px -2px 0 rgba(0, 0, 0, 0.4), 3px 3px 0 rgba(0, 0, 0, 0.35);
 }
 
+body.theme-light .spec-card {
+  background-color: #f0e7c8 !important;
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.5), inset -2px -2px 0 rgba(43, 33, 24, 0.18), 3px 3px 0 rgba(43, 33, 24, 0.28);
+}
+
 .spec-label {
   font-family: var(--font-mono);
   font-size: 0.68rem;
@@ -1345,6 +1357,17 @@ body.theme-light .tab-btn.active {
   background-color: var(--mc-grass-dark);
   color: #ffffff;
   box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.22), inset -2px -2px 0 rgba(0, 0, 0, 0.4), 2px 2px 0 rgba(0, 0, 0, 0.4);
+}
+
+body.theme-light .loader-pick {
+  background-color: #f4edd4;
+  color: #4d3d2b;
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.5), inset -2px -2px 0 rgba(43, 33, 24, 0.18);
+}
+
+body.theme-light .loader-pick.selected {
+  background-color: var(--mc-grass-dark);
+  color: #ffffff;
 }
 
 .version-grid {
@@ -1424,6 +1447,14 @@ body.theme-light .version-tile.selected {
 
 body.theme-light .version-tile.selected .v-mark {
   color: #e6ffd6;
+}
+
+body.theme-light .version-tile .v-mark {
+  color: #2f6a1f;
+}
+
+body.theme-light .version-tile .v-mark.untested {
+  color: #8a5a00;
 }
 
 .progress-shell {
@@ -1510,6 +1541,22 @@ body.theme-light .version-tile.selected .v-mark {
 
 .setup-step.failed .step-box {
   background-color: #e05a4f;
+}
+
+body.theme-light .setup-step {
+  background-color: rgba(43, 33, 24, 0.06);
+}
+
+body.theme-light .setup-step.active {
+  background-color: rgba(232, 193, 74, 0.22);
+}
+
+body.theme-light .setup-step.done {
+  color: #2f6a1f;
+}
+
+body.theme-light .setup-step.failed {
+  color: #a3261c;
 }
 
 .setup-console {
