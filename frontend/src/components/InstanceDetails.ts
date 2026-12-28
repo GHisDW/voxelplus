@@ -6,6 +6,7 @@ import { ItemPickerModal } from './ItemPickerModal';
 import { AddContentModal } from './AddContentModal';
 import { ConfirmDialog } from './ConfirmDialog';
 import { NotificationToast } from './NotificationToast';
+import { LogViewer } from './LogViewer';
 import { escapeHtml } from '../utils/html';
 
 export interface InstanceDetailsEvents {
@@ -18,7 +19,8 @@ export class InstanceDetails {
   private instance: InstanceMetadata;
   private events: InstanceDetailsEvents;
   private container: HTMLElement;
-  private activeTab: 'overview' | 'mods' | 'packs' | 'shaders' | 'extras' = 'overview';
+  private activeTab: 'overview' | 'mods' | 'packs' | 'shaders' | 'logs' | 'extras' = 'overview';
+  private logViewer: LogViewer | null = null;
 
   constructor(instance: InstanceMetadata, events: InstanceDetailsEvents) {
     this.instance = instance;
@@ -27,31 +29,37 @@ export class InstanceDetails {
     this.container.className = 'animate-fade-in';
   }
 
+  /** Releases the Logs tab subscription when the view is left. */
+  public destroy(): void {
+    this.logViewer?.destroy();
+    this.logViewer = null;
+  }
+
   public async render(): Promise<HTMLElement> {
     const isRunning = ['PREPARING', 'STARTING', 'LAUNCHING', 'RUNNING'].includes(this.instance.status);
     const loaderName = this.loaderLabel();
 
     this.container.innerHTML = `
       <!-- Top Navigation & Actions -->
-      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px;">
-        <div style="display: flex; align-items: center; gap: 14px;">
+      <div class="details-header">
+        <div style="display: flex; align-items: center; gap: 14px; min-width: 0;">
           <button class="btn btn-secondary" id="btn-back" style="padding: 8px 14px;">
             ← Back
           </button>
           <div>
-            <h2 style="font-size: 1.4rem; font-weight: 800; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+            <h2 class="details-title">
               ${escapeHtml(this.instance.name)}
             </h2>
-            <div style="font-size: 0.86rem; color: var(--text-secondary);">
-              Minecraft ${this.instance.minecraft.version} · ${loaderName} ${this.instance.loader?.version || ''} ·
-              <span class="status-pill ${this.instance.status.toLowerCase()}" style="font-size: 0.72rem; padding: 2px 8px;">
+            <div class="details-sub">
+              <span>MC ${this.instance.minecraft.version}</span> · <span>${loaderName} ${this.instance.loader?.version || ''}</span> ·
+              <span class="status-pill ${this.instance.status.toLowerCase()}" style="font-size: 0.66rem; padding: 1px 6px;">
                 ${this.instance.status}
               </span>
             </div>
           </div>
         </div>
 
-        <div style="display: flex; align-items: center; gap: 10px;">
+        <div class="details-actions">
           ${isRunning
             ? `<button class="btn btn-stop" id="details-btn-stop">■ STOP</button>`
             : `<button class="btn btn-play" id="details-btn-play">▶ PLAY</button>`
@@ -63,12 +71,13 @@ export class InstanceDetails {
       </div>
 
       <!-- Navigation Tabs -->
-      <div style="display: flex; gap: 8px; border-bottom: 1px solid var(--border-subtle); padding-bottom: 12px; margin-bottom: 24px;">
-        <button class="btn ${this.activeTab === 'overview' ? 'btn-primary' : 'btn-secondary'}" data-tab="overview">Overview</button>
-        <button class="btn ${this.activeTab === 'mods' ? 'btn-primary' : 'btn-secondary'}" data-tab="mods">Mods (${this.instance.modCount || 0})</button>
-        <button class="btn ${this.activeTab === 'packs' ? 'btn-primary' : 'btn-secondary'}" data-tab="packs">Resource Packs (${this.instance.resourcePackCount || 0})</button>
-        <button class="btn ${this.activeTab === 'shaders' ? 'btn-primary' : 'btn-secondary'}" data-tab="shaders">Shaders (${this.instance.shaderCount || 0})</button>
-        <button class="btn ${this.activeTab === 'extras' ? 'btn-primary' : 'btn-secondary'}" data-tab="extras">Extras</button>
+      <div class="tab-bar">
+        <button class="btn tab-btn ${this.activeTab === 'overview' ? 'active' : ''}" data-tab="overview">Overview</button>
+        <button class="btn tab-btn ${this.activeTab === 'mods' ? 'active' : ''}" data-tab="mods">Mods (${this.instance.modCount || 0})</button>
+        <button class="btn tab-btn ${this.activeTab === 'packs' ? 'active' : ''}" data-tab="packs">Resource Packs (${this.instance.resourcePackCount || 0})</button>
+        <button class="btn tab-btn ${this.activeTab === 'shaders' ? 'active' : ''}" data-tab="shaders">Shaders (${this.instance.shaderCount || 0})</button>
+        <button class="btn tab-btn ${this.activeTab === 'logs' ? 'active' : ''}" data-tab="logs">Logs</button>
+        <button class="btn tab-btn ${this.activeTab === 'extras' ? 'active' : ''}" data-tab="extras">Extras</button>
       </div>
 
       <!-- Tab Content Area -->
@@ -78,7 +87,10 @@ export class InstanceDetails {
     // Hook top navigation buttons
     (this.container.querySelector('#btn-back') as HTMLElement).onclick = () => this.events.onBack();
     (this.container.querySelector('#details-btn-folder') as HTMLElement).onclick = () => api.openInstanceFolder(this.instance.id);
-    (this.container.querySelector('#details-btn-logs') as HTMLElement).onclick = () => this.events.onViewLogs(this.instance.id);
+    (this.container.querySelector('#details-btn-logs') as HTMLElement).onclick = async () => {
+      this.activeTab = 'logs';
+      await this.render();
+    };
     (this.container.querySelector('#details-btn-export') as HTMLElement).onclick = async () => {
       const savePath = await api.selectSaveFileDialog(`${this.instance.name.replace(/[^a-zA-Z0-9]/g, '_')}.voxelplus`, [{ name: 'VPack', extensions: ['voxelplus', 'zip'] }]);
       if (savePath) {
@@ -137,6 +149,12 @@ export class InstanceDetails {
     if (!target) return;
     target.innerHTML = '';
 
+    // The Logs tab owns a live subscription; drop it whenever the tab changes.
+    if (this.activeTab !== 'logs') {
+      this.logViewer?.destroy();
+      this.logViewer = null;
+    }
+
     try {
       // The Gradle wrapper command differs by platform; resolve it once and
       // pass it into the overview tab so the launch target is shown correctly
@@ -151,6 +169,10 @@ export class InstanceDetails {
         target.appendChild(await this.renderResourcePacks());
       } else if (this.activeTab === 'shaders') {
         target.appendChild(await this.renderShaders());
+      } else if (this.activeTab === 'logs') {
+        this.logViewer?.destroy();
+        this.logViewer = new LogViewer(this.instance.id);
+        target.appendChild(await this.logViewer.render());
       } else if (this.activeTab === 'extras') {
         target.appendChild(this.renderExtras());
       }
@@ -173,45 +195,38 @@ export class InstanceDetails {
     const itemUrl = getItemDataUrl(this.instance.appearance.item);
 
     div.innerHTML = `
-      <div style="display: grid; grid-template-columns: 320px 1fr; gap: 24px;">
+      <div class="details-overview-grid">
         <!-- Left Column: Artwork Banner & Customizer -->
-        <div style="display: flex; flex-direction: column; gap: 16px;">
-          <div style="
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+          <div class="artwork-banner" style="
             background: ${getArtworkStyle(this.instance.appearance.artwork)};
-            border-radius: var(--radius-xl);
-            height: 220px;
+            height: 200px;
             position: relative;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: var(--shadow-md);
-            border: 1px solid var(--border-subtle);
             overflow: hidden;
           " id="overview-artwork-banner">
-            <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.3);"></div>
-            <div style="
+            <div style="position: absolute; inset: 0; background: rgba(10,7,5,0.3);"></div>
+            <div class="artwork-banner-badge" style="
               position: relative;
               z-index: 1;
-              padding: 16px;
-              background: rgba(15, 19, 29, 0.75);
-              backdrop-filter: blur(12px);
-              border: 1px solid var(--border-hover);
-              border-radius: var(--radius-lg);
+              padding: 14px 18px;
               display: flex;
               flex-direction: column;
               align-items: center;
               gap: 8px;
             ">
-              <img id="overview-item-img" src="${itemUrl}" width="48" height="48" style="image-rendering: pixelated;" />
-              <span id="overview-item-name" style="font-size: 0.88rem; font-weight: 700; color: white;">
+              <img id="overview-item-img" src="${itemUrl}" width="56" height="56" style="image-rendering: pixelated;" />
+              <span id="overview-item-name" style="font-size: 0.82rem; font-weight: 700; color: white;">
                 ${getItemDefinition(this.instance.appearance.item).name}
               </span>
             </div>
           </div>
 
           <!-- Edit Appearance Card -->
-          <div class="horizontal-card" style="padding: 16px; background: var(--bg-card); border-radius: var(--radius-lg);">
-            <h4 style="font-size: 0.9rem; font-weight: 700; color: var(--text-primary); margin-bottom: 12px;">
+          <div class="horizontal-card" style="padding: 16px;">
+            <h4 style="font-family: var(--font-mono); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-primary); margin-bottom: 12px;">
               Customize Identity & Artwork
             </h4>
 
@@ -237,31 +252,31 @@ export class InstanceDetails {
         </div>
 
         <!-- Specifications Grid -->
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
-          <div class="horizontal-card" style="padding: 16px; background: var(--bg-card); border-radius: var(--radius-md);">
-            <div style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Minecraft Version</div>
-            <div style="font-size: 1.1rem; font-weight: 700; color: var(--text-primary); margin-top: 4px;">${this.instance.minecraft.version}</div>
-            <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px;">${this.loaderLabel()} ${this.instance.loader?.version || ''}</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start;">
+          <div class="spec-card">
+            <div class="spec-label">Minecraft Version</div>
+            <div class="spec-value">${this.instance.minecraft.version}</div>
+            <div class="spec-note">${this.loaderLabel()} ${this.instance.loader?.version || ''}</div>
           </div>
 
-          <div class="horizontal-card" style="padding: 16px; background: var(--bg-card); border-radius: var(--radius-md);">
-            <div style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Memory Allocation</div>
-            <div style="font-size: 1.1rem; font-weight: 700; color: var(--text-primary); margin-top: 4px;">${this.instance.runtime.memoryMb} MB</div>
-            <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px;">${(this.instance.runtime.memoryMb / 1024).toFixed(1)} GB Assigned to JVM</div>
+          <div class="spec-card">
+            <div class="spec-label">Memory Allocation</div>
+            <div class="spec-value">${this.instance.runtime.memoryMb} MB</div>
+            <div class="spec-note">${(this.instance.runtime.memoryMb / 1024).toFixed(1)} GB assigned to the JVM</div>
           </div>
 
-          <div class="horizontal-card" style="padding: 16px; background: var(--bg-card); border-radius: var(--radius-md);">
-            <div style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Java Runtime</div>
-            <div style="font-size: 1.1rem; font-weight: 700; color: var(--text-primary); margin-top: 4px;">
+          <div class="spec-card">
+            <div class="spec-label">Java Runtime</div>
+            <div class="spec-value">
               ${this.instance.runtime.java === 'auto' ? 'Auto-Selected Java' : 'Custom Java'}
             </div>
-            <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px;">Resolved automatically for Minecraft ${this.instance.minecraft.version}</div>
+            <div class="spec-note">Resolved automatically for Minecraft ${this.instance.minecraft.version}</div>
           </div>
 
-          <div class="horizontal-card" style="padding: 16px; background: var(--bg-card); border-radius: var(--radius-md);">
-            <div style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Development Engine</div>
-            <div style="font-size: 1.1rem; font-weight: 700; color: var(--text-primary); margin-top: 4px;">Gradle & ${this.loaderLabel()}</div>
-            <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px;">Target: <code>${gradleWrapper} runClient</code></div>
+          <div class="spec-card">
+            <div class="spec-label">Development Engine</div>
+            <div class="spec-value">Gradle &amp; ${this.loaderLabel()}</div>
+            <div class="spec-note">Target: <code style="font-family: var(--font-mono); color: var(--text-accent);">${gradleWrapper} runClient</code></div>
           </div>
         </div>
       </div>
