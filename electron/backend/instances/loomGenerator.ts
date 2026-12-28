@@ -124,7 +124,7 @@ export class LoomProjectGenerator {
     const gradleWrapperProps = `distributionBase=GRADLE_USER_HOME
 distributionPath=wrapper/dists
 distributionUrl=${gradleDistributionUrl}
-networkTimeout=10000
+networkTimeout=60000
 validateDistributionUrl=true
 zipStoreBase=GRADLE_USER_HOME
 zipStorePath=wrapper/dists
@@ -256,9 +256,12 @@ zipStorePath=wrapper/dists
       //  - POSIX: run the wrapper directly.
       const isWindows = process.platform === 'win32';
       const wrapperName = isWindows ? 'gradlew.bat' : 'gradlew';
-      const command = isWindows ? (process.env.ComSpec || 'cmd.exe') : path.join(instanceDir, wrapperName);
+      const wrapperPath = path.join(instanceDir, wrapperName);
+      const command = isWindows ? (process.env.ComSpec || 'cmd.exe') : wrapperPath;
+      // Full wrapper path on Windows: cmd.exe does not search the current
+      // directory when NoDefaultCurrentDirectoryInExePath is set.
       const args = isWindows
-        ? ['/d', '/c', wrapperName, 'dependencies', '--no-daemon']
+        ? ['/d', '/c', wrapperPath, 'dependencies', '--no-daemon']
         : ['dependencies', '--no-daemon'];
 
       const child = spawn(command, args, {

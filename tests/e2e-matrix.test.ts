@@ -335,10 +335,12 @@ describe.skipIf(!enabled)('E2E matrix (headless scaffold + compile + runClient -
           PATH: `${path.join(resolved.javaHome, 'bin')}${path.delimiter}${process.env.PATH || ''}`
         };
         const isWindows = process.platform === 'win32';
-        const wrapper = isWindows ? 'gradlew.bat' : './gradlew';
-        const command = isWindows ? (process.env.ComSpec || 'cmd.exe') : path.join(instancePath, 'gradlew');
+        const wrapperPath = path.join(instancePath, isWindows ? 'gradlew.bat' : 'gradlew');
+        const command = isWindows ? (process.env.ComSpec || 'cmd.exe') : wrapperPath;
+        // Full wrapper path on Windows: cmd.exe does not search the current
+        // directory when NoDefaultCurrentDirectoryInExePath is set.
         const wrapArgs = (args: string[]): string[] =>
-          isWindows ? ['/d', '/c', 'gradlew.bat', ...args] : args;
+          isWindows ? ['/d', '/c', wrapperPath, ...args] : args;
 
         const deadline = startedAt + PAIR_TIMEOUT_MS;
         const classesResult = await runCommand(command, wrapArgs(['classes', '--no-daemon', '--console=plain', '--stacktrace']), {

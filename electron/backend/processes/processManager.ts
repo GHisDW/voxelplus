@@ -181,7 +181,9 @@ export class ProcessManager {
       // development environments outside Windows.
       const isWindows = process.platform === 'win32';
       const command = isWindows ? (process.env.ComSpec || 'cmd.exe') : gradlewBat;
-      const args = isWindows ? ['/d', '/c', `${wrapperName} runClient`] : ['runClient'];
+      // Pass the full wrapper path: cmd.exe does not search the current
+      // directory when NoDefaultCurrentDirectoryInExePath is set.
+      const args = isWindows ? ['/d', '/c', gradlewBat, 'runClient'] : ['runClient'];
       const child = spawn(
         command,
         args,
