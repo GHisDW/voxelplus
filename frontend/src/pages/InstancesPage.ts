@@ -22,6 +22,8 @@ export class InstancesPage {
   private currentRenderId: number = 0;
   /** Coalesces bursts of process-status events into one re-render. */
   private statusRefreshTimer: number | null = null;
+  /** The mounted details view, so its Logs tab can unsubscribe on leave. */
+  private activeDetails: InstanceDetails | null = null;
 
   constructor(events: InstancesPageEvents) {
     this.events = events;
@@ -59,19 +61,27 @@ export class InstancesPage {
       if (renderId !== this.currentRenderId) return this.container;
 
       if (target) {
+        this.activeDetails?.destroy();
         const detailsView = new InstanceDetails(target, {
           onBack: () => {
+            this.activeDetails = null;
             this.activeDetailsId = null;
+            this.container.scrollTop = 0;
             this.render();
           },
           onOpenModrinthForInstance: (inst) => this.events.onOpenModrinthForInstance(inst),
           onViewLogs: (id) => this.events.onViewLogs(id)
         });
+        this.activeDetails = detailsView;
         const detailsEl = await detailsView.render();
-        if (renderId !== this.currentRenderId) return this.container;
+        if (renderId !== this.currentRenderId) {
+          detailsView.destroy();
+          return this.container;
+        }
 
         this.container.innerHTML = '';
         this.container.appendChild(detailsEl);
+        this.container.scrollTop = 0;
         return this.container;
       } else {
         this.activeDetailsId = null;
@@ -119,69 +129,42 @@ export class InstancesPage {
 
     this.container.innerHTML = '';
 
-    // Add import button at the top
-    const headerActions = document.createElement('div');
-    headerActions.style.cssText = 'display: flex; justify-content: flex-end; margin-bottom: 16px;';
-    headerActions.innerHTML = `
-      <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end;">
-        <button class="btn btn-primary" id="btn-import-vpack" style="padding: 10px 20px;">
-          📦 Import VPack / Modpack
-        </button>
+    // Home hero: title, one-line pitch, and a few live facts about the shelf.
+    const totalMods = this.instances.reduce((sum, i) => sum + (i.modCount || 0), 0);
+    const running = this.instances.filter(i => ['PREPARING', 'STARTING', 'LAUNCHING', 'RUNNING'].includes(i.status)).length;
+    const hero = document.createElement('div');
+    hero.className = 'shelf-hero';
+    hero.innerHTML = `
+      <div>
+        <h2 class="shelf-hero-title"><img src="${getItemDataUrl('minecraft:grass_block')}" alt="" /> Instances</h2>
+        <p class="shelf-hero-sub">Pick an instance and press Play. Mods and logs live inside each instance.</p>
+      </div>
+      <div class="shelf-hero-stats">
+        <span class="shelf-stat"><b>${this.instances.length}</b> instances</span>
+        <span class="shelf-stat"><b>${totalMods}</b> mods</span>
+        <span class="shelf-stat"><b>${running}</b> running</span>
       </div>
     `;
-    this.container.appendChild(headerActions);
-
-    (this.container.querySelector('#btn-import-vpack') as HTMLElement).onclick = async () => {
-      const filePath = await api.selectFileDialog([{ name: 'Voxel+ or Modrinth Pack', extensions: ['voxelplus', 'vpack', 'mrpack', 'zip'] }]);
-      if (filePath) {
-        console.log('Importing VPack from:', filePath);
-        NotificationToast.show('Importing VPack...', 'info');
-        try {
-          const instance = await api.importInstance(filePath);
-          console.log('Import result:', instance);
-          if (instance) {
-            NotificationToast.show(`Successfully imported "${instance.name}"!`, 'success');
-            this.render();
-          } else {
-            NotificationToast.show('Failed to import package - check that it is a valid VPack, Modrinth, or CurseForge pack.', 'error');
-          }
-        } catch (error: any) {
-          console.error('Import error:', error);
-          const errorMsg = error?.message || error?.toString() || 'Unknown error';
-          NotificationToast.show(`Import error: ${errorMsg}`, 'error');
-        }
-      }
-    };
+    this.container.appendChild(hero);
 
     // Empty state
     if (displayed.length === 0) {
       const emptyState = document.createElement('div');
-      emptyState.style.cssText = `
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        height: calc(100vh - 200px);
-        text-align: center;
-        background: var(--bg-card);
-        border: 1px dashed var(--border-subtle);
-        border-radius: var(--radius-xl);
-        padding: 40px;
-      `;
+      emptyState.className = 'empty-shelf';
       emptyState.innerHTML = `
-        <div style="margin-bottom: 16px;">
-          <img src="${getItemDataUrl('minecraft:grass_block')}" style="width: 56px; height: 56px; image-rendering: pixelated;" />
+        <div style="margin-bottom: 14px;">
+          <img src="${getItemDataUrl('minecraft:grass_block')}" alt="" style="width: 64px; height: 64px; image-rendering: pixelated; border: 2px solid var(--mc-line); box-shadow: 3px 3px 0 rgba(0,0,0,0.45);" />
         </div>
-        <h3 style="font-size: 1.4rem; font-weight: 800; color: var(--text-primary); margin-bottom: 8px;">
-          No Instances Found
+        <h3 style="font-family: var(--font-mono); font-size: 1.15rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-primary); margin-bottom: 8px;">
+          ${this.instances.length === 0 ? 'No Instances Yet' : 'Nothing Matches'}
         </h3>
-        <p style="color: var(--text-secondary); font-size: 0.95rem; max-width: 440px; margin-bottom: 24px;">
+        <p style="color: var(--text-secondary); font-size: 0.88rem; max-width: 440px; margin-bottom: 20px;">
           ${this.instances.length === 0
             ? 'Create your first Minecraft development instance with a supported loader and Gradle, or import a VPack.'
             : 'No instances matched your active search or filters.'
           }
         </p>
-        <button class="btn btn-primary" id="btn-empty-create" style="padding: 12px 28px; font-size: 1rem;">
+        <button class="btn btn-primary" id="btn-empty-create" style="padding: 12px 26px; font-size: 0.95rem;">
           + CREATE INSTANCE
         </button>
       `;
@@ -197,9 +180,9 @@ export class InstancesPage {
       return this.container;
     }
 
-    // Render list of horizontal cards
+    // Render the shelf: a grid of instance cards with Play as the main action.
     const listWrapper = document.createElement('div');
-    listWrapper.style.cssText = `display: flex; flex-direction: column; gap: 4px;`;
+    listWrapper.className = 'shelf-grid';
 
     displayed.forEach(instance => {
       const cardEl = InstanceCard.render(instance, {
@@ -230,7 +213,16 @@ export class InstancesPage {
     }, 200);
   }
 
+  /** Returns to the shelf from an open instance view (used by the sidebar home link). */
+  public showShelf(): void {
+    this.activeDetails?.destroy();
+    this.activeDetails = null;
+    this.activeDetailsId = null;
+  }
+
   public destroy(): void {
+    this.activeDetails?.destroy();
+    this.activeDetails = null;
     if (this.statusRefreshTimer !== null) {
       window.clearTimeout(this.statusRefreshTimer);
       this.statusRefreshTimer = null;

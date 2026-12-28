@@ -17,7 +17,7 @@ export interface InstanceCardEvents {
 export class InstanceCard {
   public static render(instance: InstanceMetadata, events: InstanceCardEvents): HTMLElement {
     const card = document.createElement('div');
-    card.className = 'instance-card animate-fade-in-up';
+    card.className = 'instance-card shelf-card animate-fade-in-up';
     card.setAttribute('data-instance-id', instance.id);
 
     const isRunning = ['PREPARING', 'STARTING', 'LAUNCHING', 'RUNNING'].includes(instance.status);
@@ -29,74 +29,39 @@ export class InstanceCard {
     const itemUrl = getItemDataUrl(instance.appearance.item);
     const artworkStyle = getArtworkStyle(instance.appearance.artwork);
 
-    // Edge glow color based on status/loader
-    const edgeColor = isRunning
-      ? 'rgba(6, 182, 212, 0.6)'
-      : isError
-        ? 'rgba(239, 68, 68, 0.5)'
-        : instance.isFavorite
-          ? 'rgba(251, 191, 36, 0.5)'
-          : 'rgba(99, 102, 241, 0.25)';
-
     card.innerHTML = `
-      <!-- Animated Edge Border/Glow -->
-      <div class="card-edge-glow" style="--glow-color: ${edgeColor};"></div>
-
-      <!-- Left: Artwork Banner -->
-      <div class="card-artwork-col">
-        <div class="card-artwork" style="background: ${artworkStyle};">
-          <!-- Overlay -->
-          <div class="artwork-overlay"></div>
-
-          <!-- Minecraft Item Badge -->
-          <div class="card-item-badge">
-            <img src="${itemUrl}" width="32" height="32" style="image-rendering: pixelated; display: block;" />
-          </div>
-
-          <!-- Running pulse ring -->
-          ${isRunning ? `<div class="card-running-ring"></div>` : ''}
-
-          <!-- Loader Chip -->
-          <div class="card-loader-chip">${(instance.loader?.type || 'fabric').toUpperCase()}</div>
+      <!-- Top: block artwork, item badge, loader chip, favorite -->
+      <div class="shelf-art" style="background: ${artworkStyle};">
+        <div class="card-item-badge">
+          <img src="${itemUrl}" width="40" height="40" alt="" style="image-rendering: pixelated; display: block;" />
         </div>
+        <div class="card-loader-chip">${(instance.loader?.type || 'fabric').toUpperCase()}</div>
+        <button class="btn-fav" title="${instance.isFavorite ? 'Unfavorite' : 'Favorite'}" aria-label="${instance.isFavorite ? 'Unfavorite' : 'Favorite'}">
+          ${instance.isFavorite ? '★' : '☆'}
+        </button>
       </div>
 
-      <!-- Center: Main Information -->
+      <!-- Middle: name, description, facts -->
       <div class="card-info-col">
         <div class="card-title-row">
           <h3 class="card-instance-name">${escapeHtml(instance.name)}</h3>
-          ${instance.isVPack ? `
-            <span style="font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: rgba(245, 158, 11, 0.18); color: var(--warning); font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
-              📦 VPACK
-            </span>
-          ` : ''}
-          ${instance.shareSource ? `
-            <span style="font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: rgba(88, 101, 242, 0.18); color: var(--text-accent); font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
-              <span style="opacity: 0.7;">VIA</span> ${escapeHtml(instance.shareSource)}
-            </span>
-          ` : ''}
-          <button class="btn-fav" title="${instance.isFavorite ? 'Unfavorite' : 'Favorite'}">
-            ${instance.isFavorite ? '★' : '☆'}
-          </button>
+          ${instance.isVPack ? `<span class="badge" style="font-size: 0.62rem; padding: 1px 5px;">VPACK</span>` : ''}
+          ${instance.shareSource ? `<span class="badge" style="font-size: 0.62rem; padding: 1px 5px;">VIA ${escapeHtml(instance.shareSource)}</span>` : ''}
         </div>
-        ${instance.description ? `
-          <div style="font-size: 0.78rem; color: var(--text-secondary); margin: 2px 0 6px 0; line-height: 1.3;">
-            ${escapeHtml(instance.description)}
-          </div>
-        ` : ''}
+        <div class="card-desc">${instance.description ? escapeHtml(instance.description) : 'No description'}</div>
 
         <div class="card-meta-row">
           <div class="card-meta-chip">
-            <img src="${getItemDataUrl('minecraft:grass_block')}" style="width: 14px; height: 14px; image-rendering: pixelated;" />
-            <span>Minecraft ${instance.minecraft.version}</span>
+            <img src="${getItemDataUrl('minecraft:grass_block')}" alt="" />
+            <span>MC ${instance.minecraft.version}</span>
           </div>
           <div class="card-meta-chip">
-            <img src="${getItemDataUrl('minecraft:redstone')}" style="width: 14px; height: 14px; image-rendering: pixelated;" />
+            <img src="${getItemDataUrl('minecraft:redstone')}" alt="" />
             <span>Java ${this.javaVersionForMc(instance.minecraft.version)}</span>
           </div>
           <div class="card-meta-chip">
-            <img src="${getItemDataUrl('minecraft:iron_ingot')}" style="width: 14px; height: 14px; image-rendering: pixelated;" />
-            <span>${(instance.runtime.memoryMb || 4096) / 1024} GB RAM</span>
+            <img src="${getItemDataUrl('minecraft:iron_ingot')}" alt="" />
+            <span>${(instance.runtime.memoryMb || 4096) / 1024} GB</span>
           </div>
           <div class="status-pill ${instance.status.toLowerCase()}">
             <span class="status-dot ${isRunning ? 'animate-pulse' : ''}"></span>
@@ -105,21 +70,19 @@ export class InstanceCard {
         </div>
 
         <div class="card-content-row">
-          <div class="content-pill mods" style="display: inline-flex; align-items: center; gap: 6px;">
-            <img src="${getItemDataUrl('minecraft:crafting_table')}" style="width: 13px; height: 13px; image-rendering: pixelated;" />
+          <div class="content-pill mods">
+            <img src="${getItemDataUrl('minecraft:crafting_table')}" alt="" />
             <span>${instance.modCount || 0} Mods</span>
           </div>
-          <div class="content-pill packs" style="display: inline-flex; align-items: center; gap: 6px;">
-            <img src="${getItemDataUrl('minecraft:enchanted_book')}" style="width: 13px; height: 13px; image-rendering: pixelated;" />
+          <div class="content-pill packs">
+            <img src="${getItemDataUrl('minecraft:enchanted_book')}" alt="" />
             <span>${instance.resourcePackCount || 0} Packs</span>
           </div>
-          <div class="content-pill shaders" style="display: inline-flex; align-items: center; gap: 6px;">
-            <img src="${getItemDataUrl('minecraft:spyglass')}" style="width: 13px; height: 13px; image-rendering: pixelated;" />
+          <div class="content-pill shaders">
+            <img src="${getItemDataUrl('minecraft:spyglass')}" alt="" />
             <span>${instance.shaderCount || 0} Shaders</span>
           </div>
-          <span class="card-last-played">
-            ${lastPlayedText}
-          </span>
+          <span class="card-last-played">${lastPlayedText}</span>
         </div>
 
         ${isError ? `
@@ -130,7 +93,7 @@ export class InstanceCard {
         ` : ''}
       </div>
 
-      <!-- Right: Actions -->
+      <!-- Bottom: one big Play, then secondary actions -->
       <div class="card-actions-col">
         ${isRunning
           ? `<button class="btn btn-stop btn-action-stop">■ STOP</button>`
@@ -138,9 +101,9 @@ export class InstanceCard {
         }
         <div class="card-secondary-actions">
           <button class="btn btn-secondary btn-sm" data-action="open">Details</button>
-          <button class="btn btn-icon btn-card-delete" style="color: var(--danger);" title="Delete instance">🗑</button>
+          <button class="btn btn-icon btn-card-delete" style="color: var(--danger);" title="Delete instance" aria-label="Delete instance">🗑</button>
           <div style="position: relative;">
-            <button class="btn btn-icon btn-more" title="More options">•••</button>
+            <button class="btn btn-icon btn-more" title="More options" aria-label="More options">•••</button>
             <div class="dropdown-menu">
               <button class="btn-menu-item" data-action="open">📂 Open Details</button>
               <button class="btn-menu-item" data-action="folder">📁 Open Folder</button>
@@ -174,12 +137,8 @@ export class InstanceCard {
       const updated = !instance.isFavorite;
       await api.updateInstance(instance.id, { isFavorite: updated });
       instance.isFavorite = updated;
-      favBtn.style.color = updated ? '#fbbf24' : 'var(--text-muted)';
+      favBtn.style.color = updated ? '#e8c14a' : '';
       favBtn.textContent = updated ? '★' : '☆';
-      const edgeGlow = card.querySelector('.card-edge-glow') as HTMLElement;
-      if (edgeGlow) {
-        edgeGlow.style.setProperty('--glow-color', updated ? 'rgba(251, 191, 36, 0.5)' : 'rgba(99, 102, 241, 0.25)');
-      }
     };
 
     // Play button

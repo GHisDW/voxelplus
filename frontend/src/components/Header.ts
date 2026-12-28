@@ -25,10 +25,16 @@ export class Header {
     this.container.className = 'header';
   }
 
+  /** Shows the instance search/filter controls only on the instances shelf. */
+  public setLibraryControlsVisible(visible: boolean): void {
+    this.container.classList.toggle('header-minimal', !visible);
+  }
+
   public render(): HTMLElement {
     this.container.innerHTML = `
+      <span class="header-context-label">Voxel+ Launcher</span>
       <!-- Search & Filters -->
-      <div style="display: flex; align-items: center; gap: 14px; flex: 1; max-width: 720px;">
+      <div class="header-filters" style="display: flex; align-items: center; gap: 14px; flex: 1; max-width: 720px;">
         <div style="position: relative; flex: 1;">
           <input type="text" class="input-field" id="header-search" placeholder="Search your instances..." value="${this.filters.search}" style="padding-left: 36px;" />
           <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 0.9rem;">🔍</span>

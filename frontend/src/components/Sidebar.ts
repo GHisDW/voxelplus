@@ -12,67 +12,91 @@ interface NavItem {
   itemTextureId: string;
 }
 
-const NAV_ITEMS: NavItem[] = [
-  { id: 'instances', label: 'Instances', itemTextureId: 'minecraft:grass_block' },
-  { id: 'content',   label: 'Content',   itemTextureId: 'minecraft:enchanted_book' },
-  { id: 'player',    label: 'Player',    itemTextureId: 'minecraft:diamond' },
-  { id: 'shop',      label: 'Shop',      itemTextureId: 'minecraft:emerald' },
-  { id: 'arcade',    label: 'Arcade',    itemTextureId: 'minecraft:cookie' },
-  { id: 'logs',      label: 'Logs',      itemTextureId: 'minecraft:command_block' },
-  { id: 'settings',  label: 'Settings',  itemTextureId: 'minecraft:redstone' }
+/** Primary destination: the instances shelf is the home of the launcher. */
+const PRIMARY_ITEM: NavItem = { id: 'instances', label: 'Instances', itemTextureId: 'minecraft:grass_block' };
+
+/** Side features live under one collapsed "Extras" group so they stay out of the way. */
+const EXTRAS_ITEMS: NavItem[] = [
+  { id: 'player',   label: 'Player',   itemTextureId: 'minecraft:diamond' },
+  { id: 'shop',     label: 'Shop',     itemTextureId: 'minecraft:emerald' },
+  { id: 'arcade',   label: 'Arcade',   itemTextureId: 'minecraft:cookie' },
+  { id: 'logs',     label: 'Logs',     itemTextureId: 'minecraft:command_block' }
 ];
+
+const SETTINGS_ITEM: NavItem = { id: 'settings', label: 'Settings', itemTextureId: 'minecraft:redstone' };
+
+const EXTRAS_OPEN_KEY = 'voxelplus:nav-extras-open';
 
 export class Sidebar {
   private activePage: PageId = 'instances';
   private events: SidebarEvents;
   private container: HTMLElement;
+  private extrasOpen: boolean;
 
   constructor(events: SidebarEvents) {
     this.events = events;
     this.container = document.createElement('aside');
     this.container.className = 'sidebar';
+    this.extrasOpen = readExtrasOpen();
   }
 
   public render(activePage: PageId): HTMLElement {
     this.activePage = activePage;
+    // Open the group automatically when one of its pages is active (for example
+    // when a card error link opens the global logs page).
+    if (EXTRAS_ITEMS.some(item => item.id === activePage)) {
+      this.extrasOpen = true;
+    }
 
-    const navButtons = NAV_ITEMS.map(item => {
+    const navButton = (item: NavItem): string => {
       const isActive = this.activePage === item.id;
       const texture = getItemDataUrl(item.itemTextureId);
       return `
-        <button class="nav-item ${isActive ? 'active' : ''}" data-page="${item.id}" style="${this.navItemStyle(isActive)}" aria-current="${isActive ? 'page' : 'false'}" title="${item.label}">
-          <img src="${texture}" alt="${item.label}" style="width: 20px; height: 20px; image-rendering: pixelated; object-fit: contain; flex-shrink: 0;" />
-          <span style="font-weight: 600;">${item.label}</span>
+        <button class="nav-item ${isActive ? 'active' : ''}" data-page="${item.id}" aria-current="${isActive ? 'page' : 'false'}" title="${item.label}">
+          <img src="${texture}" alt="" width="20" height="20" style="width: 20px; height: 20px; image-rendering: pixelated; object-fit: contain; flex-shrink: 0;" />
+          <span>${item.label}</span>
         </button>
       `;
-    }).join('');
+    };
+
+    const extrasButtons = EXTRAS_ITEMS.map(navButton).join('');
+    const extrasActive = EXTRAS_ITEMS.some(item => item.id === this.activePage);
 
     this.container.innerHTML = `
-      <!-- Brand Logo -->
-      <div class="sidebar-brand" style="display: flex; align-items: center; gap: 10px; margin-bottom: 24px; padding: 4px 6px;">
-        <img class="sidebar-logo" src="logo.png" alt="Voxel+" style="width: 42px; height: 42px; border-radius: var(--radius-md); object-fit: cover; box-shadow: 0 4px 14px var(--accent-glow);" />
-        <span class="sidebar-brand-text" style="font-size: 1.18rem; font-weight: 800; letter-spacing: -0.03em; color: var(--text-primary);">Voxel+</span>
+      <!-- Brand -->
+      <div class="sidebar-brand" style="display: flex; align-items: center; gap: 10px;">
+        <img class="sidebar-logo" src="logo.png" alt="Voxel+" />
+        <div style="display: flex; flex-direction: column; line-height: 1.05;">
+          <span class="sidebar-brand-text">Voxel+</span>
+          <span style="font-family: var(--font-mono); font-size: 0.58rem; letter-spacing: 0.16em; color: var(--text-muted);">LAUNCHER</span>
+        </div>
       </div>
 
-      <!-- Navigation Links -->
+      <!-- Navigation -->
       <nav style="display: flex; flex-direction: column; gap: 4px; flex: 1;">
-        ${navButtons}
+        ${navButton(PRIMARY_ITEM)}
+
+        <div class="nav-section">
+          <button class="nav-group-toggle" id="nav-extras-toggle" aria-expanded="${this.extrasOpen && extrasActive ? 'true' : String(this.extrasOpen)}">
+            <span>▸ Extras</span>
+            <span aria-hidden="true">${this.extrasOpen ? '▾' : '▸'}</span>
+          </button>
+          <div class="nav-group-children" id="nav-extras-children" ${this.extrasOpen ? '' : 'hidden'}>
+            ${extrasButtons}
+          </div>
+        </div>
+
+        <div style="flex: 1;"></div>
+
+        ${navButton(SETTINGS_ITEM)}
       </nav>
 
       <!-- Bottom Engine Status -->
-      <div style="
-        padding: 12px 14px;
-        background: var(--bg-surface);
-        border: 1px solid var(--border-subtle);
-        border-radius: var(--radius-md);
-        display: flex;
-        align-items: center;
-        gap: 10px;
-      ">
-        <span class="status-dot" style="background: #10b981;"></span>
+      <div class="sidebar-status" style="display: flex; align-items: center; gap: 10px;">
+        <span class="status-dot" style="background: #6ab84a;"></span>
         <div style="flex: 1; min-width: 0;">
-          <div style="font-size: 0.78rem; font-weight: 700; color: var(--text-primary);">Gradle Engine</div>
-          <div style="font-size: 0.72rem; color: var(--text-muted);">Engine Ready</div>
+          <div style="font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; color: var(--text-primary);">GRADLE ENGINE</div>
+          <div style="font-size: 0.68rem; color: var(--text-muted);">Engine Ready</div>
         </div>
       </div>
     `;
@@ -84,26 +108,35 @@ export class Sidebar {
       };
     });
 
+    const toggle = this.container.querySelector('#nav-extras-toggle') as HTMLElement | null;
+    const children = this.container.querySelector('#nav-extras-children') as HTMLElement | null;
+    if (toggle && children) {
+      toggle.onclick = () => {
+        this.extrasOpen = !this.extrasOpen;
+        children.hidden = !this.extrasOpen;
+        writeExtrasOpen(this.extrasOpen);
+        const arrow = toggle.querySelector('span[aria-hidden="true"]');
+        if (arrow) arrow.textContent = this.extrasOpen ? '▾' : '▸';
+        toggle.setAttribute('aria-expanded', String(this.extrasOpen));
+      };
+    }
+
     return this.container;
   }
+}
 
-  private navItemStyle(isActive: boolean): string {
-    return `
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 16px;
-      border-radius: var(--radius-md);
-      font-family: var(--font-main);
-      font-size: 0.92rem;
-      font-weight: 600;
-      color: ${isActive ? 'var(--text-on-accent)' : 'var(--text-secondary)'};
-      background: ${isActive ? 'var(--accent-gradient)' : 'transparent'};
-      border: 1px solid ${isActive ? 'transparent' : 'transparent'};
-      box-shadow: ${isActive ? '0 4px 14px var(--accent-glow)' : 'none'};
-      cursor: pointer;
-      transition: all 0.2s ease;
-      text-align: left;
-    `;
+function readExtrasOpen(): boolean {
+  try {
+    return window.localStorage.getItem(EXTRAS_OPEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeExtrasOpen(open: boolean): void {
+  try {
+    window.localStorage.setItem(EXTRAS_OPEN_KEY, open ? '1' : '0');
+  } catch {
+    // Storage can be unavailable in locked-down profiles; the toggle still works for this session.
   }
 }

@@ -223,7 +223,13 @@ class VPlusApp {
   }
 
   private async navigateTo(page: PageId): Promise<void> {
+    // Clicking Instances always returns to the shelf, even when an instance
+    // view was open before navigating away.
+    if (page === 'instances') {
+      this.instancesPage?.showShelf();
+    }
     this.activePage = page;
+    this.header.setLibraryControlsVisible(page === 'instances');
     this.sidebar.render(this.activePage);
     await this.renderCurrentPage();
   }
