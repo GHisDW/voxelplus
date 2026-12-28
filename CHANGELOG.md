@@ -4,6 +4,26 @@ All notable changes to Voxel⁺ will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-28
+
+### Added
+
+* Pixel UI theme with block textures, Dark and Light themes, and seven artwork presets per instance
+* Home shelf for instances with one Play action, plus an Extras group (Player, Shop, Arcade, Logs)
+* Instance tabs for Overview, Mods, Packs, Shaders, Logs and Extras
+* Create-instance loader picker, verified version grid and setup checklist from real log lines
+* Opt-in E2E headless loader/version matrix test (`E2E_MATRIX=1`) with 3 real Modrinth mods per pair
+
+### Changed
+
+* Launcher is local-only again: cloud accounts, cloud sync and the backend server were removed
+* Gradle wrapper network timeout raised from 10 s to 60 s
+
+### Fixed
+
+* Windows: launch, pre-download and the E2E runner pass the full `gradlew.bat` path to `cmd.exe`, so the wrapper is found even when `NoDefaultCurrentDirectoryInExePath` is set
+* Loader profiles and project templates for Fabric, Quilt, Forge and NeoForge
+
 ## [1.2.0] - 2026-10-29
 
 ### Added

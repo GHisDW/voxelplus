@@ -1,6 +1,6 @@
 {
   "name": "voxelplus-launcher",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Voxel+ — a cross-platform (Windows + Linux) Minecraft instance launcher for Fabric, Quilt, Forge, and NeoForge",
   "main": "dist-electron/main.js",
   "repository": {
