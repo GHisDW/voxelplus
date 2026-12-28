@@ -37,6 +37,11 @@ export class LoomProjectGenerator {
     const compatibility = MinecraftCompatibilityResolver.resolveCompatibility(mcVersion, loaderType);
     const versionSpec = resolveVersionConfig(mcVersion);
 
+    LogStreamer.addLog(
+      `[Voxel+ Setup] Creating ${loaderType} workspace for Minecraft ${mcVersion}...`,
+      'INFO', metadata.id, metadata.name
+    );
+
     const cleanProjectName = PathManager.sanitizeFilename(metadata.name)
       .toLowerCase()
       .replace(/\s+/g, '-')
@@ -132,6 +137,11 @@ zipStorePath=wrapper/dists
 
     this.ensureWrapperFiles(targetDir);
 
+    LogStreamer.addLog(
+      `[Voxel+ Setup] Project files and Gradle ${compatibility.buildTool.gradleVersion} wrapper written.`,
+      'INFO', metadata.id, metadata.name
+    );
+
     // Always set instancePath on metadata
     metadata.instancePath = targetDir;
 
@@ -206,6 +216,11 @@ zipStorePath=wrapper/dists
       );
       return;
     }
+
+    LogStreamer.addLog(
+      `[Voxel+ Setup] Selected Java runtime: ${resolvedEnv.javaRuntime.name} (${resolvedEnv.javaRuntime.fullVersion}).`,
+      'INFO', instanceId, instanceName
+    );
 
     LogStreamer.addLog(
       `[Voxel+ Setup] Pre-downloading Minecraft ${mcVersion} assets and ${loaderType} dependencies...`,
