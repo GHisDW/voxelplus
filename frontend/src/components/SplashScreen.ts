@@ -196,7 +196,7 @@ export class SplashScreen {
           <div class="splash-progress" aria-hidden="true">
             <div class="splash-progress-fill"></div>
           </div>
-          <div class="splash-status">Waking up the voxels…</div>
+          <div class="splash-status">Placing the first blocks…</div>
         </div>
       </div>
       <div class="splash-footer">VOXEL⁺ LAUNCHER</div>
@@ -273,8 +273,8 @@ export class SplashScreen {
       }, { once: true });
 
       void (async () => {
-        if (!(await advance(PHASE_TIMINGS.grayscale, 1, 'Sharpening the pixels…'))) return;
-        if (!(await advance(PHASE_TIMINGS.color, 2, 'Mixing in a splash of colour…'))) return;
+        if (!(await advance(PHASE_TIMINGS.grayscale, 1, 'Loading textures and blocks…'))) return;
+        if (!(await advance(PHASE_TIMINGS.color, 2, 'Building the instance shelf…'))) return;
         if (!(await advance(PHASE_TIMINGS.normal, 3, 'Ready. Probably.'))) return;
         await wait(PHASE_TIMINGS.hold);
         if (skipped || finished) return;
